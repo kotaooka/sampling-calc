@@ -1,58 +1,79 @@
-import os, pathlib, sys
+import functools, http.server, re, sys, threading
+from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-REPO = pathlib.Path(__file__).resolve().parent.parent
-FONTS = pathlib.Path(sys.argv[1])
-OUT = REPO / "docs/screenshots"
-BIZ = next(FONTS.glob("fontsource-biz-udpgothic-*/package/files"))
-PLEX = next(FONTS.glob("fontsource-ibm-plex-mono-*/package/files"))
+# ---- ここから QC Workbench の撮影で共通（qc-workbench-new-tool の references/images.md） ----
+ROOT = Path(__file__).resolve().parent.parent
+SITE = ROOT
+OUT = ROOT / 'docs' / 'screenshots'
+FONT_DIR = Path(sys.argv[1] if len(sys.argv) > 1 else 'fonts')
 
-def _css(pkg, name, tag):
-    return (pkg.parent / name).read_text(encoding="utf-8").replace("./files/", f"https://fonts.gstatic.com/local/{tag}/")
-CSS = _css(BIZ, "400.css", "biz") + _css(BIZ, "700.css", "biz") + _css(PLEX, "500.css", "plex")
-DIRS = {"biz": BIZ, "plex": PLEX}
 
-def route_fonts(route):
-    url = route.request.url
-    if "fonts.googleapis.com" in url:
-        route.fulfill(status=200, content_type="text/css", body=CSS)
-    elif "fonts.gstatic.com/local/" in url:
-        tag, name = url.split("/local/", 1)[1].split("/", 1)
-        ctype = "font/woff2" if name.endswith("woff2") else "font/woff"
-        route.fulfill(status=200, content_type=ctype, body=(DIRS[tag] / name).read_bytes(),
-                      headers={"Access-Control-Allow-Origin": "*"})
-    else:
-        route.continue_()
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
 
-def open_page(browser, url, **ctx):
+
+def serve():
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(SITE)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return f'http://127.0.0.1:{srv.server_port}/index.html'
+
+
+URL = serve()
+
+
+def font_css():
+    css = ''
+    for pkg, files in [('biz-udpgothic', ['400.css', '700.css']), ('ibm-plex-mono', ['500.css'])]:
+        base = next(FONT_DIR.glob(f'fontsource-{pkg}-*/package'))
+        for f in files:
+            css += re.sub(r'url\(\./files/([^)]+)\)', lambda m: f'url(https://fonts.local/{pkg}/{m.group(1)})', (base / f).read_text(encoding='utf-8'))
+    return css
+
+
+def route_fonts(page):
+    css = font_css()
+    page.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=css))
+    def serve_font(r):
+        pkg, name = r.request.url.split('https://fonts.local/')[1].split('/', 1)
+        path = next(FONT_DIR.glob(f'fontsource-{pkg}-*/package/files')) / name
+        r.fulfill(status=200, content_type='font/woff2' if name.endswith('woff2') else 'font/woff', body=path.read_bytes())
+    page.route('https://fonts.local/**', serve_font)
+# ---- ここまで共通 ----
+
+
+def open_page(browser, **ctx):
     c = browser.new_context(service_workers="block", **ctx)
     p = c.new_page()
-    p.route("**/*", route_fonts)
-    p.goto(url)
+    route_fonts(p)
+    p.goto(URL)
     p.wait_for_load_state("networkidle")
     ok = p.evaluate("""async () => { await document.fonts.ready;
         return [document.fonts.check("15px 'BIZ UDPGothic'", "合格率"),
-                document.fonts.check("15px 'IBM Plex Mono'", "96.1")]; }""")
+                document.fonts.check("500 15px 'IBM Plex Mono'", "96.1")]; }""")
     assert all(ok), f"フォント未読込: {ok}"
     return c, p
+
 
 def show_tab(p, tab):
     p.click(f'nav.tabs button[data-tab="{tab}"]')
     p.wait_for_timeout(500)
     p.evaluate("document.fonts.ready")
 
-with sync_playwright() as pw:
-    b = pw.chromium.launch(executable_path=os.environ.get("CHROME_PATH") or None)
-    url = (REPO / "index.html").as_uri()
 
-    c, p = open_page(b, url, viewport={"width": 1008, "height": 800}, color_scheme="light")
+with sync_playwright() as pw:
+    b = pw.chromium.launch()
+    OUT.mkdir(parents=True, exist_ok=True)
+
+    c, p = open_page(b, viewport={"width": 1008, "height": 800}, color_scheme="light")
     for tab in ["lot", "aql", "oc", "design", "est"]:
         show_tab(p, tab)
         p.evaluate("window.scrollTo(0,0)")
         p.screenshot(path=str(OUT / f"{tab}.png"), full_page=True)
     c.close()
 
-    c, p = open_page(b, url, viewport={"width": 390, "height": 844}, device_scale_factor=2,
+    c, p = open_page(b, viewport={"width": 390, "height": 844}, device_scale_factor=2,
                      is_mobile=True, has_touch=True, color_scheme="dark")
     show_tab(p, "lot")
     p.evaluate("""() => { const h = document.querySelector('header.top').getBoundingClientRect().height;
@@ -63,4 +84,4 @@ with sync_playwright() as pw:
     p.screenshot(path=str(OUT / "mobile.png"))
     c.close()
     b.close()
-print("done")
+print("docs/screenshots/*.png を書き出した")

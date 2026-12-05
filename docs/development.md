@@ -18,15 +18,17 @@ tests/                計算の照合テスト（test.js / test.html / check.js 
 .github/workflows/     push 時の自動テスト
 docs/screenshots/     README 用のスクリーンショット
 tools/screenshots.py  スクリーンショットの撮影スクリプト
+tools/make_og.py      og.png（SNS 共有用の画像）を作る
+og.png                SNS 共有用の画像
 tools/build.py        解説（docs/explanation.md）を index.html に埋め込む
 docs/explanation.md   「解説」タブの原稿
 ```
 
 ## 更新して公開するとき
 
-解説を直すときは `docs/explanation.md` を編集し、`python tools/build.py`（`pip install markdown`）で index.html に埋め込んでください。埋め込み忘れは CI で検出します。解説に載せた計算例の数値は、計算の式を変えたら計算し直してください。
+解説を直すときは `docs/explanation.md` を編集し、`python tools/build.py`（Python 3.11 以上で `pip install markdown`）で index.html に埋め込んでください。埋め込み忘れは CI で検出します。解説に載せた計算例の数値は、計算の式を変えたら計算し直してください。
 
-スクリーンショット（`docs/screenshots/`、README に載せています）の撮影は `tools/screenshots.py` で行います（準備手順はファイル先頭に記載）。Google Fonts が読めない状態で撮ると日本語が代替フォント（中国語字形など）で写るため、このスクリプトはフォントをローカルから読み込み、読めていなければ中断します。
+スクリーンショット（`docs/screenshots/`、README に載せています）は `tools/screenshots.py`、og 画像（`og.png`）は `tools/make_og.py` で作ります（手順は下の「ツールの使い方」）。
 
 ファイルを直接開いた場合（file://）はオフライン機能が動きません（計算は動きます）。
 
@@ -70,25 +72,29 @@ push すると GitHub Actions（`.github/workflows/test.yml`）で、コミッ�
 
 ## ツールの使い方
 
+Python 3.11 以上で動かします（`tools/build.py` が使う markdown の最新版（CI が入れるもの）が 3.10 以下では入らないため、ほかのスクリプトもそろえています）。スクリーンショットと og 画像の作り方は、QC Workbench のほかのツールと共通です（qc-workbench-new-tool スキルの `references/images.md`）。
+
 ### `tools/screenshots.py`
 
-- README 用スクリーンショット（docs/screenshots/*.png）を撮り直す
-- Google Fonts が読めない環境で撮ると BIZ UDPゴシックが当たらず、中国語字形などの代替フォントで写る。
-- これを防ぐため、Google Fonts への要求を fontsource のローカルファイルに差し替え、
-- 読み込みを確認してから撮影する（読めていなければ中断）。
-- 準備（任意の作業フォルダで）:
+- README 用のスクリーンショットを撮り直す（`docs/screenshots/` に保存）。5 つのタブを PC 幅（1008・ライト）で、合格率タブをスマホ幅（390×844・2 倍・ダーク）で撮る
+- スクリプトが自分で一時的な HTTP サーバーを立てて `index.html` を開く（別のウィンドウで `python -m http.server` を起動しなくてよい）。Service Worker は止めて撮る
+- 画面と同じ字体（BIZ UDPゴシック・IBM Plex Mono）で撮るため、Google Fonts への要求を FONT_DIR の字体で返す（Google Fonts が読めない状態で撮ると日本語に中国語字形などの代替フォントが当たるため）。字体が読めていなければ中断する
 
 ```
-npm pack @fontsource/biz-udpgothic @fontsource/ibm-plex-mono
-上の2つの .tgz を展開（tar -xzf <ファイル> --one-top-level）
-pip install playwright && python -m playwright install chromium
+pip install playwright pillow && python -m playwright install chromium
+npm pack @fontsource/biz-udpgothic @fontsource/ibm-plex-mono  → 展開した fontsource-biz-udpgothic-*/package と fontsource-ibm-plex-mono-*/package を 1 つのフォルダ（FONT_DIR）に置く
+python tools/screenshots.py FONT_DIR
 ```
 
-- 実行:
+### `tools/make_og.py`
+
+- SNS 共有用の og 画像（`og.png`、1200×630）を作り直す。ツール名・説明・札を変えたら走らせ直す
+- 字体は BIZ UDPゴシック。`BIZUDPGothic-Regular.ttf`・`BIZUDPGothic-Bold.ttf`（Google Fonts の `ofl/bizudpgothic`）を置いたフォルダを引数で渡す。Windows に BIZ UDPゴシックが入っていれば引数は要らない
+- 文言と右の図はファイルの上の「ツールごとに変えるところ」で変える。下の共通部分は QC Workbench のほかのツールと同じなので、このリポジトリだけで直さない（直すときは references/images.md を先に直す）
 
 ```
-python tools/screenshots.py <フォント展開先フォルダ>
-（Chromium の場所を指定する場合は環境変数 CHROME_PATH）
+pip install pillow
+python tools/make_og.py [TTF のフォルダ]
 ```
 
 ## コードの根拠（規格・資料）
