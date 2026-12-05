@@ -1,4 +1,4 @@
-const VERSION = 'v1.3.5';
+const VERSION = 'v1.3.6';
 const APP_CACHE = `sampling-calc-${VERSION}`;
 const FONT_CACHE = 'sampling-calc-fonts';
 
