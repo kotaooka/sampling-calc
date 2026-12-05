@@ -80,13 +80,13 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 .num, input[type="number"], .mono { font-family: var(--f-num); font-variant-numeric: tabular-nums; }
-.wrap { max-width: 1040px; margin: 0 auto; padding-inline: 16px; padding-block: 0 48px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-inline: 16px; padding-block: 0 48px; }
 
 header.top {
   position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
   background: var(--bg); border-bottom: 1px solid var(--line);
 }
-.top-in { max-width: 1040px; margin: 0 auto; padding-inline: 16px; padding-block: 12px 0; }
+.top-in { max-width: 1120px; margin: 0 auto; padding-inline: 16px; padding-block: 12px 0; }
 .brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .brand h1 { font-size: 1.15rem; margin: 0; letter-spacing: .02em; }
 .brand .std { font-size: .78rem; color: var(--muted); }
@@ -250,7 +250,7 @@ section.panel-explain { margin-top: 20px; }
 
 /* 支援リンク（DESIGN.md 4章）：本文の文字色を引き継ぎ、印刷では隠す */
 .support a { color: inherit; white-space: nowrap; }
-@media print { .support { display: none !important; } }
+@media print { footer { display: none !important; } }
 </style>
 </head>
 <body>
