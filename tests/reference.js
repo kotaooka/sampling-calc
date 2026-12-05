@@ -1,4 +1,3 @@
-// scipy で計算した参照値（make_reference.py で再生成）
 const REFERENCE = [
  {
   "kind": "binom",

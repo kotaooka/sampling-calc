@@ -1,4 +1,3 @@
-// 抜取検査計算機の画面処理
 (function () {
   'use strict';
   const T = window.AQL_TABLE || AQL_TABLE;
@@ -6,9 +5,7 @@
   const $ = id => document.getElementById(id);
   const embedded = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
 
-  // ---------- 表示用の書式 ----------
   const fmtInt = v => Number(v).toLocaleString('ja-JP');
-  // 有効数字3桁。指数表記は避ける
   function sig3(v) {
     if (!isFinite(v)) return '—';
     if (v === 0) return '0';
@@ -18,7 +15,6 @@
     return Number(v.toFixed(Math.min(d, 8))).toLocaleString('ja-JP', { maximumFractionDigits: Math.min(d, 8) });
   }
   const pct = p => sig3(p * 100) + ' %';
-  // 確率の表示。0 % や 100 % に丸めて誤解させないよう、端では桁を増やす
   const prob = p => {
     const v = p * 100;
     if (v > 0 && v < 0.1) return v < 0.001 ? '< 0.001 %' : v.toFixed(3) + ' %';
@@ -54,7 +50,6 @@
   const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const SERIES = ['--s1', '--s2', '--s3'];
 
-  // ---------- グラフ ----------
   function niceStep(range, count) {
     const raw = range / count;
     const mag = Math.pow(10, Math.floor(Math.log10(raw)));
@@ -66,7 +61,6 @@
     const s = niceStep(v, 5);
     return Math.ceil(v / s - 1e-9) * s;
   }
-  // opts: {series:[{name, pts:[[x,y]], color}], xMax, yMax, xFmt, yFmt, xTitle, yTitle, markers, vlines, tipX, tipY}
   function drawChart(host, opts) {
     const W = Math.round(Math.max(320, Math.min(720, host.clientWidth || 640))), H = W < 500 ? 250 : 300, m = { l: 52, r: 16, t: 16, b: 46 };
     const pw = W - m.l - m.r, ph = H - m.t - m.b;
@@ -107,7 +101,6 @@
       const right = cx < m.l + pw * 0.62;
       g += `<text x="${cx + (right ? 10 : -10)}" y="${cy + (mk.dy || -8)}" text-anchor="${right ? 'start' : 'end'}" font-size="11" fill="${c.ink}">${esc(mk.label)}</text>`;
     }
-    // ホバー用
     g += `<line class="hx" x1="0" x2="0" y1="${m.t}" y2="${m.t + ph}" stroke="${c.muted}" stroke-width="1" visibility="hidden"/>`;
     opts.series.forEach((s, i) => { g += `<circle class="hd" data-i="${i}" r="4.5" fill="${s.color}" stroke="${c.surface}" stroke-width="2" visibility="hidden"/>`; });
     g += `<rect class="hit" x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="transparent"/>`;
@@ -151,8 +144,6 @@
     return svg;
   }
 
-  // 棒グラフ（抜取中の不良数の分布、c ごとの必要サンプル数など）
-  // opts: {bars:[{label, y, color, tip}], yMax, yFmt, xTitle, yTitle, divider:{after, left, right}, valueFmt, showValues}
   function drawBars(host, opts) {
     const W = Math.round(Math.max(320, Math.min(720, host.clientWidth || 640))), H = W < 500 ? 230 : 270;
     const m = { l: 52, r: 12, t: 26, b: 44 };
@@ -200,8 +191,6 @@
     svg.addEventListener('pointerleave', () => { tip.hidden = true; });
   }
 
-  // 範囲チャート（OC曲線の識別範囲、信頼区間）
-  // opts: {rows:[{label, lo, hi, mid, color, loText, hiText, midText}], xMax, xFmt, xTitle}
   function drawRanges(host, opts) {
     const W = Math.round(Math.max(320, Math.min(720, host.clientWidth || 640)));
     const m = { l: 16, r: 22, t: 8, b: 40 }, rowH = 58;
@@ -230,7 +219,6 @@
     host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(opts.xTitle)}の範囲" font-family="${esc(cssVar('--f-ui'))}" style="background:${c.surface}">${g}</svg>`;
   }
 
-  // ---- HTML 部品 ----
   function splitBar(pa, okLabel, ngLabel) {
     const a = Math.max(0, Math.min(1, pa)), b = 1 - a;
     const seg = (cls, f, txt) => f > 0.0005 ? `<div class="${cls}" style="width:${(f * 100).toFixed(2)}%">${f >= 0.2 ? txt : ''}</div>` : '';
@@ -276,7 +264,6 @@
   const distName = { binomial: '二項分布', hypergeometric: '超幾何分布', poisson: 'ポアソン分布' };
   const OK = () => cssVar('--ok'), NG = () => cssVar('--ng');
 
-  // ---------- 状態（URL に保存） ----------
   const TABS = ['lot', 'aql', 'oc', 'design', 'est', 'explain'];
   const state = {
     tab: 'lot',
@@ -298,7 +285,7 @@
       q.set('d', [state.d.p1, state.d.a, state.d.p2, state.d.b, state.d.N].join('~'));
       q.set('e', [state.e.n, state.e.x, state.e.conf, state.e.N, state.e.mode, state.e.pu, state.e.xa].join('~'));
       history.replaceState(null, '', '?' + q.toString() + '#' + state.tab);
-    } catch (e) { /* 保存できない環境では何もしない */ }
+    } catch (e) { }
   }
   function loadUrl() {
     try {
@@ -324,10 +311,9 @@
         const [n, x, conf, N, mode, pu, xa] = q.get('e').split('~');
         Object.assign(state.e, { n: +n, x: +x, conf: [0.9, 0.95, 0.99].includes(+conf) ? +conf : 0.95, N: N || '', mode: mode === 'req' ? 'req' : 'est', pu: pu !== undefined && isFinite(+pu) ? +pu : 1, xa: xa !== undefined && isFinite(+xa) ? +xa : 0 });
       }
-    } catch (e) { /* 読めなければ初期値のまま */ }
+    } catch (e) { }
   }
 
-  // ---------- タブ ----------
   const tabs = document.querySelectorAll('nav.tabs button');
   const panels = { lot: $('p-lot'), aql: $('p-aql'), oc: $('p-oc'), design: $('p-design'), est: $('p-est'), explain: $('p-explain') };
   function setTab(t) {
@@ -350,7 +336,6 @@
   }
   const errBox = (el, msg) => { el.innerHTML = `<div class="eyebrow">入力エラー</div><div class="big">${msg}</div>`; };
 
-  // ---------- 合格率 ----------
   function renderLot() {
     const st = state.lot;
     const N = st.N, pP = st.p, n = st.n, c = st.c, byCount = st.mode === 'cnt';
@@ -379,7 +364,6 @@
       ${splitBar(pa, '合格', '不合格')}
       <p class="note">不良${fmtInt(D)}個を含む${fmtInt(N)}個のロットから${fmtInt(n)}個を抜き取り、不良が${c}個以下なら合格とする場合。</p>`;
 
-    // ロットと抜き取りの構成
     const badTxt = D / N >= 0.12 ? `不良${fmtInt(D)}` : '';
     $('l-lot').innerHTML = `
       <div class="viz-title"><span>ロット${fmtInt(N)}個の中身</span><b>不良${fmtInt(D)}個（${pct(D / N)}）</b></div>
@@ -388,7 +372,6 @@
       ${lotBar([{ cls: 'samp', n, text: n / N >= 0.15 ? `検査${fmtInt(n)}` : '' }, { cls: 'rest', n: N - n, text: `検査しない${fmtInt(N - n)}` }])}
       <div class="key"><span style="--c:var(--ng)">不良</span><span style="--c:var(--accent)">抜き取って検査</span><span style="--c:var(--grid)">良品・検査しない</span></div>`;
 
-    // 抜取中の不良数の分布
     let kMax = 0, cum = 0;
     for (let d = 0; d < J.pmf.length; d++) { cum += J.pmf[d]; kMax = d; if (cum >= 0.9995 && d >= c + 1) break; }
     kMax = Math.min(Math.max(kMax, Math.min(c + 1, J.pmf.length - 1)), 60);
@@ -408,7 +391,6 @@
     });
     $('l-dist-key').innerHTML = `<span style="--c:var(--ok)">合格になる（${c}個以下）</span><span style="--c:var(--ng)">不合格になる（${c + 1}個以上）</span><span style="--c:transparent">平均${sig3(J.mean)}個</span>`;
 
-    // 100ロット
     const okN = Math.round(pa * 100);
     $('l-waffle').innerHTML = Array.from({ length: 100 }, (_, i) => `<i class="${i < okN ? '' : 'r'}"></i>`).join('');
     $('l-tiles').innerHTML = [
@@ -418,7 +400,6 @@
       tile('100ロットで流出する不良（合計）', `${num(sig3(J.escapePerLot * 100))} <small>個</small>`, 'var(--ng)')
     ].join('');
 
-    // 不良率を変えたら（OC曲線）
     const plan = { n, c, N };
     const xMax = Math.max(autoXMax([plan], () => 'hypergeometric'), niceMax(Math.max(pP / 100, 0.001) * 1.4));
     drawChart($('l-oc'), {
@@ -427,7 +408,6 @@
       xTitle: 'ロットの不良率 [%]', yTitle: '合格確率', tipX: x => '不良率' + pct(x), tipY: y => prob(y),
       markers: [{ x: D / N, y: pa, label: 'このロット', color: cssVar('--ink') }]
     });
-    // 抜き取り数を変えたら
     let nMax = Math.max(2 * n, 10);
     if (D > 0) { for (let t = n; t <= N; t = Math.ceil(t * 1.25) + 1) { if (S.hypergeomCdf(c, N, D, t) < 0.02) { nMax = Math.max(nMax, Math.ceil(t * 1.15)); break; } nMax = Math.max(nMax, t); if (t > 20000) break; } }
     nMax = Math.min(N, niceMax(nMax));
@@ -442,7 +422,6 @@
     });
   }
   [['l-N', 'N'], ['l-p', 'p'], ['l-D', 'D'], ['l-n', 'n'], ['l-c', 'c']].forEach(([id, k]) => $(id).addEventListener('input', e => { state.lot[k] = e.target.value === '' ? NaN : +e.target.value; render(); }));
-  // 入力方式を切り替えるときは、いまの値を換算して引き継ぐ
   const syncMode = bindSeg('l-mode', () => state.lot.mode, v => {
     const st = state.lot;
     if (v === st.mode) return;
@@ -459,7 +438,6 @@
     toast(`AQL ${st.aql}・水準${st.lv}の方式（n=${r.n}, c=${r.ac}）を入れた`);
   });
 
-  // ---------- AQL方式 ----------
   const aqlSel = $('aql-aql');
   aqlSel.innerHTML = T.aql.map(a => `<option value="${a}">${a}</option>`).join('');
 
@@ -568,7 +546,6 @@
     toast('OC比較に追加した');
   }
 
-  // ---------- OC曲線・比較 ----------
   function buildOcRows() {
     const host = $('oc-plans');
     host.innerHTML = state.oc.plans.map((p, i) => `
@@ -661,7 +638,6 @@
     }
     $('oc-legend').innerHTML = series.map(s => `<span style="--c:${s.color}">${esc(s.name)}・${distName[s.dist]}</span>`).join('');
     $('oc-note').textContent = notes.join(' ');
-    // 見分けられる品質の範囲
     const fq = (x, d) => isFinite(x) ? (d === 'poisson' ? sig3(x * 100) : pct(x)) : '—';
     const rows = plans.map(p => {
       const d = distOf(p), lim = d === 'poisson' ? 50 : 1;
@@ -714,7 +690,6 @@
   });
   if (embedded) document.querySelectorAll('.dl-only').forEach(b => { b.hidden = true; });
 
-  // ---------- 逆設計 ----------
   let dLast = null;
   function riskViz(title, actual, target) {
     const scale = niceMax(Math.max(actual, target) * 1.3);
@@ -788,7 +763,6 @@
   $('d-N').addEventListener('input', e => { state.d.N = e.target.value; render(); });
   $('d-to-oc').addEventListener('click', () => addToOc(dLast));
 
-  // ---------- 不良率推定 ----------
   function renderEst() {
     const st = state.e;
     const req = st.mode === 'req';
@@ -828,7 +802,6 @@
         <div class="key"><span style="--c:var(--accent)">検査済み</span><span style="--c:var(--grid)">未検査</span></div>`;
     } else lot.hidden = true;
   }
-  // 必要な検査数：「n 個検査して不良 x 個以下なら、不良率は pu 以下と言える」最小の n
   let reqLast = null;
   function renderReq() {
     const st = state.e;
@@ -857,7 +830,6 @@
         <div class="big">${num(fmtInt(n))}個を検査する</div>
         <div class="rules"><span class="chip ok"><span class="ic">✓</span>不良${num(x)}個以下 → ${pct(pu)}以下と言える</span><span class="chip ng"><span class="ic">✕</span>${num(x + 1)}個以上 → 言えない</span></div>
         ${calc}`;
-      // 許容する不良数ごとの必要数
       const kMax = Math.min(12, Math.max(5, x + 2));
       const bars = [];
       for (let k = 0; k <= kMax; k++) {
@@ -886,7 +858,6 @@
   }
   $('e-req-to-est').addEventListener('click', () => {
     if (!reqLast) return;
-    // 許容数ちょうどの不良が出た場合で見せる（最も厳しい結果でも上限を満たすことを確認できる）
     Object.assign(state.e, { mode: 'est', n: reqLast.n, x: reqLast.x });
     $('e-n').value = reqLast.n; $('e-x').value = reqLast.x;
     syncEMode(); render();
@@ -899,7 +870,6 @@
   $('e-N').addEventListener('input', e => { state.e.N = e.target.value; render(); });
   const syncConf = bindSeg('e-conf', () => state.e.conf, v => { state.e.conf = +v; });
 
-  // ---------- 全体 ----------
   function render() {
     if (state.tab === 'lot') renderLot();
     if (state.tab === 'aql') renderAql();
@@ -919,13 +889,11 @@
     syncSev(); syncKind(); syncConf(); syncEMode();
     buildOcRows();
   }
-  // テーマ切り替え時にグラフの色を描き直す
-  try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render); } catch (e) { /* 古いブラウザ */ }
+  try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render); } catch (e) { }
   new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
   let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(render, 150); });
 
-  // PWA: Service Worker を登録（HTTPS か localhost のときだけ動く。埋め込み表示では登録しない）
   if (!embedded && 'serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('sw.js').then(reg => {
@@ -933,11 +901,10 @@
           const w = reg.installing;
           if (!w) return;
           w.addEventListener('statechange', () => {
-            // 既存版が動いている状態で新版が入ったときだけ知らせる
             if (w.state === 'installed' && navigator.serviceWorker.controller) toast('新しい版を取り込んだ。開き直すと反映される');
           });
         });
-      }).catch(() => { /* 登録できなくても計算には影響しない */ });
+      }).catch(() => { });
     });
   }
   loadUrl();

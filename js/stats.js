@@ -1,11 +1,7 @@
-// 抜取検査の統計計算（ブラウザ・Node 共通）
-// 依存ライブラリなし。確率は対数で計算して大きな n でも桁あふれしないようにしている
 (function (root) {
   'use strict';
 
-  // ---- 基本関数 ----
 
-  // 対数ガンマ関数（Lanczos 近似、相対誤差 1e-15 程度）
   const LG = [676.5203681218851, -1259.1392167224028, 771.32342877765313,
     -176.61502916214059, 12.507343278686905, -0.13857109526572012,
     9.9843695780195716e-6, 1.5056327351493116e-7];
@@ -17,12 +13,10 @@
     for (let i = 0; i < 8; i++) a += LG[i] / (x + i + 1);
     return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
   }
-  // log C(n, k)
   function lchoose(n, k) {
     if (k < 0 || k > n) return -Infinity;
     return lgamma(n + 1) - lgamma(k + 1) - lgamma(n - k + 1);
   }
-  // 対数の和を安定に足し合わせる
   function logSumExp(arr) {
     let m = -Infinity;
     for (const v of arr) if (v > m) m = v;
@@ -33,9 +27,7 @@
   }
   const clamp01 = v => Math.min(1, Math.max(0, v));
 
-  // ---- 分布の累積確率 P(X <= c) ----
 
-  // 二項分布: n 個中の不良数 X ~ Bin(n, p)
   function binomCdf(c, n, p) {
     if (c < 0) return 0;
     if (c >= n) return 1;
@@ -47,7 +39,6 @@
     return clamp01(Math.exp(logSumExp(terms)));
   }
 
-  // 超幾何分布: ロット N 個中に不良 D 個、そこから n 個抜き取ったときの不良数
   function hypergeomCdf(c, N, D, n) {
     if (c < 0) return 0;
     const lo = Math.max(0, n - (N - D)), hi = Math.min(n, D);
@@ -59,7 +50,6 @@
     return clamp01(Math.exp(logSumExp(terms)));
   }
 
-  // ポアソン分布: 平均 λ
   function poissonCdf(c, lambda) {
     if (c < 0) return 0;
     if (lambda <= 0) return 1;
@@ -69,7 +59,6 @@
     return clamp01(Math.exp(logSumExp(terms)));
   }
 
-  // ---- 確率質量関数 P(X = d) ----
   function hypergeomPmf(d, N, D, n) {
     const lo = Math.max(0, n - (N - D)), hi = Math.min(n, D);
     if (d < lo || d > hi) return 0;
@@ -82,9 +71,6 @@
     return Math.exp(lchoose(n, d) + d * Math.log(p) + (n - d) * Math.log1p(-p));
   }
 
-  // ロット内の不良数 D が分かっているときの判定シミュレーション（超幾何分布、厳密）
-  // 戻り値: 抜取中の不良数の分布、合格確率、不良を1個以上見つける確率、
-  //         合格して出荷されるロットに残る不良数の期待値（1ロット当たり）
   function lotJudge(N, D, n, c) {
     const lo = Math.max(0, n - (N - D)), hi = Math.min(n, D);
     const pmf = [];
@@ -99,18 +85,13 @@
       pmf, pa,
       pFindAny: 1 - (pmf[0] || 0),
       mean: n * D / N,
-      // 合格ロットに残る不良: D − X（X ≤ c のとき）の期待値
       escapePerLot: pa * D - eXacc
     };
   }
 
-  // ---- 合格確率 ----
-  // plan: {n, c, N?}、dist: 'binomial' | 'hypergeometric' | 'poisson'
-  // p は不良率（0〜1）。ポアソンのときは 1 単位当たりの欠点数として扱う
   function pAccept(p, plan, dist) {
     const { n, c, N } = plan;
     if (dist === 'hypergeometric') {
-      // 不良数 D は整数なので、p×N の前後の整数で線形補間する
       const x = p * N, D0 = Math.floor(x), D1 = Math.min(N, D0 + 1), w = x - D0;
       const a = hypergeomCdf(c, N, D0, n);
       if (w === 0 || D0 === D1) return a;
@@ -120,25 +101,21 @@
     return binomCdf(c, n, p);
   }
 
-  // 分布の自動選択: N があり n/N > 0.1 なら超幾何、それ以外は二項
   function autoDist(plan) {
     if (plan.N && plan.n / plan.N > 0.1) return 'hypergeometric';
     return 'binomial';
   }
 
-  // AOQ（平均出検品質）: 不合格ロットは全数選別して不良を良品に置き換える前提
   function aoq(p, plan, dist) {
     const pa = pAccept(p, plan, dist);
     if (!plan.N) return pa * p;
     return pa * p * (plan.N - plan.n) / plan.N;
   }
-  // ATI（平均総検査数）: 同じ前提。N が必要
   function ati(p, plan, dist) {
     const pa = pAccept(p, plan, dist);
     return plan.n + (1 - pa) * (plan.N - plan.n);
   }
 
-  // Pa = target となる不良率を二分法で求める（Pa は p に対して単調減少）
   function pAtPa(target, plan, dist, pMax) {
     let lo = 0, hi = pMax || 1;
     if (pAccept(hi, plan, dist) > target) return NaN;
@@ -149,7 +126,6 @@
     return (lo + hi) / 2;
   }
 
-  // 曲線上の点列と、AOQL（AOQ の最大値）
   function curve(plan, dist, pMax, steps) {
     steps = steps || 240;
     const pts = [];
@@ -162,7 +138,6 @@
       if (q > aoql) { aoql = q; aoqlP = p; }
       pts.push({ p, pa, aoq: q, ati: t });
     }
-    // 最大値付近を細かく探索し直す
     const h = pMax / steps;
     let a = Math.max(0, aoqlP - h), b = Math.min(pMax, aoqlP + h);
     for (let i = 0; i < 80; i++) {
@@ -173,16 +148,12 @@
     return { pts, aoql: aoq(pStar, plan, dist), aoqlP: pStar };
   }
 
-  // ---- 逆設計 ----
-  // 条件: Pa(p1) >= 1 - alpha かつ Pa(p2) <= beta を満たす、n 最小の (n, c)
-  // N を与えると超幾何で評価する（n <= N）
   function designPlan(p1, alpha, p2, beta, N, maxC) {
     maxC = maxC == null ? 60 : maxC;
     const dist = N ? 'hypergeometric' : 'binomial';
     const nCap = N || 100000;
     const results = [];
     for (let c = 0; c <= maxC; c++) {
-      // Pa(p2) は n に対して単調減少なので、二分法で Pa(p2) <= beta となる最小 n を探す
       if (c + 1 > nCap) break;
       let lo = c + 1, hi = c + 1;
       const pa2 = n => pAccept(p2, { n, c, N }, dist);
@@ -201,13 +172,11 @@
     return { plan: null, tried: results, dist };
   }
 
-  // c = 0 方式: Pa(p2) <= beta となる最小 n
   function zeroAcceptN(p2, beta, N) {
     const r = designPlan(0, 1, p2, beta, N, 0);
     return r.tried.length ? r.tried[0] : null;
   }
 
-  // ---- 不完全ベータ関数（Clopper-Pearson 用） ----
   function betacf(a, b, x) {
     const MAXIT = 300, EPS = 3e-16, FPMIN = 1e-300;
     const qab = a + b, qap = a + 1, qam = a - 1;
@@ -231,7 +200,6 @@
     }
     return h;
   }
-  // 正則化不完全ベータ関数 I_x(a, b)
   function ibeta(x, a, b) {
     if (x <= 0) return 0;
     if (x >= 1) return 1;
@@ -239,7 +207,6 @@
     if (x < (a + 1) / (a + b + 2)) return Math.exp(lbt) * betacf(a, b, x) / a;
     return 1 - Math.exp(lbt) * betacf(b, a, 1 - x) / b;
   }
-  // I_x(a, b) = q となる x（二分法）
   function ibetaInv(q, a, b) {
     let lo = 0, hi = 1;
     for (let i = 0; i < 200; i++) {
@@ -249,8 +216,6 @@
     return (lo + hi) / 2;
   }
 
-  // ---- 不良率の区間推定 ----
-  // n 個検査して x 個不良。conf は信頼度（0.95 など）
   function clopperPearson(x, n, conf) {
     const a = 1 - conf;
     const lower2 = x === 0 ? 0 : ibetaInv(a / 2, x, n - x + 1);
@@ -259,12 +224,9 @@
     return { point: x / n, lower2, upper2, upper1 };
   }
 
-  // 有限母集団（ロット N 個）での不良数 D の片側上限
-  // P(X <= x | D) >= 1 - conf を満たす最大の D
   function lotUpperDefects(x, n, N, conf) {
     const a = 1 - conf;
     let lo = x, hi = N - (n - x);
-    // P(X<=x|D) は D に対して単調減少
     if (hypergeomCdf(x, N, hi, n) >= a) return hi;
     while (lo < hi) {
       const mid = Math.ceil((lo + hi) / 2);
@@ -273,13 +235,6 @@
     return lo;
   }
 
-  // ---- 必要な検査数（不良率推定の逆算） ----
-  // 「n 個検査して不良 x 個以下なら、不良率は pu 以下と言える（信頼度 conf）」となる最小の n。
-  // N なし（二項）：片側上限 ≤ pu ⇔ P(X ≤ x | n, pu) ≤ 1 − conf
-  //   x = 0 なら n = ln(1 − conf) / ln(1 − pu) の切り上げ（success-run）
-  // N あり（超幾何）：ロットの不良数の上限（lotUpperDefects）≤ floor(pu·N)
-  //   ⇔ D* = floor(pu·N) + 1 個不良があるとき P(X ≤ x | D*) < 1 − conf
-  // 条件を満たす n がなければ null（N あり：n ≤ N の範囲、N なし：n ≤ 10,000,000）
   function requiredSample(pu, x, conf, N) {
     const a = 1 - conf;
     if (!(pu > 0 && pu < 1) || !(x >= 0) || !(a > 0 && a < 1)) return null;
@@ -293,7 +248,6 @@
       ok = n => binomCdf(x, n, pu) <= a;
       nMax = 1e7;
     }
-    // 単調（n が増えると P(X ≤ x) は減る）なので、倍々で上限を探してから二分法
     let lo = x + 1, hi = x + 1;
     if (lo > nMax) return null;
     while (!ok(hi)) {

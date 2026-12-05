@@ -65,3 +65,36 @@ python tests/make_reference.py  # 参照値 tests/reference.js を作り直す�
 `tests/test.html` をブラウザで開くと、同じ照合の結果を一覧で表示します。
 
 push すると GitHub Actions（`.github/workflows/test.yml`）で、コミット済みの参照値との照合と、最新の scipy で参照値を作り直したうえでの照合が自動で実行されます。
+
+## ツールの使い方
+
+### `tools/screenshots.py`
+
+- README 用スクリーンショット（docs/screenshots/*.png）を撮り直す
+- Google Fonts が読めない環境で撮ると BIZ UDPゴシックが当たらず、中国語字形などの代替フォントで写る。
+- これを防ぐため、Google Fonts への要求を fontsource のローカルファイルに差し替え、
+- 読み込みを確認してから撮影する（読めていなければ中断）。
+- 準備（任意の作業フォルダで）:
+
+```
+npm pack @fontsource/biz-udpgothic @fontsource/ibm-plex-mono
+上の2つの .tgz を展開（tar -xzf <ファイル> --one-top-level）
+pip install playwright && python -m playwright install chromium
+```
+
+- 実行:
+
+```
+python tools/screenshots.py <フォント展開先フォルダ>
+（Chromium の場所を指定する場合は環境変数 CHROME_PATH）
+```
+
+## コードの根拠（規格・資料）
+
+コードの各所が依っている規格・表・資料。`` の中はその根拠を使う宣言。
+
+### `js/aql-table.js`
+
+- `const AQL_TABLE = {"letters":["A","B","C","D","E","F","G","H","J","K",`：MIL-STD-105E（1989）一回抜取方式の表データ
+- `const AQL_TABLE = {"letters":["A","B","C","D","E","F","G","H","J","K",`：表I（サンプル文字）と表II-A/B/C（なみ・きつい・ゆるい）。矢印は解決済みで [n, Ac, Re] を格納
+- `const AQL_TABLE = {"letters":["A","B","C","D","E","F","G","H","J","K",`：出典: MIL-STD-105E, DTIC ADA284013（Distribution Statement A）

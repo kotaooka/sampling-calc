@@ -1,16 +1,3 @@
-# MIL-STD-105E の PDF（テキスト付きの判読用写し "legible copy"）から
-# 表I（サンプル文字）と表II-A/B/C（一回抜取方式）を読み取り、tests/mil105e-legible.js に書き出す。
-#
-#   pip install pymupdf
-#   python tests/extract_mil105e.py MIL_STD_105E_legible_copy.pdf
-#
-# 読み取り方法
-#   - 数字（Ac Re・サンプルサイズ）は PDF のテキスト層から座標つきで取り出し、
-#     見出しの AQL の x 座標と行ラベル（A〜S）の y 座標で表のセルに割り当てる
-#   - 矢印は PDF のベクター図形（軸の線＋三角の矢じり）から取り出し、矢じりの頂点の位置で向きを決める。
-#     軸の両端に矢じりがある図形（↕）は、上のセルの↑と下のセルの↓が接して描かれたものとして中点で分ける
-#   - 空欄は「矢印の向きに進み、最初に当たった方式を使う」（規格の表の注記どおり）で解決する
-# PDF のページ番号（1始まり）は、この写しでは表I=17、表II-A=18、表II-B=19、表II-C=20
 import json, re, sys
 from pathlib import Path
 import pymupdf
@@ -22,7 +9,6 @@ PAGES = {'normal': 18, 'tightened': 19, 'reduced': 20}
 
 
 def words(page):
-    # 表示（回転後）の座標で単語を返す
     M = page.rotation_matrix
     out = []
     for x0, y0, x1, y1, t, *_ in page.get_text('words'):
@@ -46,7 +32,6 @@ def vec_arrows(page):
         for h in heads:
             xs = [q.x for q in h]; ys = sorted(q.y for q in h)
             if min(xs) - 1 <= x <= max(xs) + 1 and ys[0] - 2 <= y <= ys[2] + 2:
-                # 頂点＝他の2点から y が離れている点。下にあれば下向き
                 res.append(('down' if (ys[2] - ys[1]) > (ys[1] - ys[0]) else 'up', ys[0], ys[2]))
         return res
 
@@ -74,7 +59,6 @@ def table2(page, log):
     rows = {w[4]: ((w[1] + w[3]) / 2, w) for w in W if w[0] < 40 and w[1] > 140 and w[4] in LET}
     letters = [l for l in LET if l in rows]
     ry = [rows[l][0] for l in letters]
-    # サンプルサイズ列（行ラベルと同じ高さの数字）
     nsize = {}
     for w in W:
         if 50 < w[0] < 75 and w[4].isdigit():
@@ -93,7 +77,6 @@ def table2(page, log):
         v.sort()
         if len(v) != 2: raise ValueError(f'Ac Re が対になっていない {letters[i]} {AQL[j]} {v}')
         cells[(i, j)] = (v[0][1], v[1][1])
-    # 空欄の矢印：行の高さの3割以上かかっている矢印のうち、最も多くかかっているもの
     av = vec_arrows(page); half = (cx[1] - cx[0]) / 2
     arr = {}
     for i, (t, b) in enumerate(bounds):
@@ -104,14 +87,13 @@ def table2(page, log):
             if hit: arr[(i, j)] = max(hit, key=ov)['dir']
     out = {}
     for i, L in enumerate(letters):
-        if L == 'S': continue  # S（3150）は矢印の行き先としてだけ使う
+        if L == 'S': continue
         row = []
         for j in range(26):
             if (i, j) in cells:
                 row.append([nsize[L], *cells[(i, j)]]); continue
             d = arr.get((i, j))
             if d is None:
-                # 矢じりの先端が手前の行で止まっている描画のずれ。上が↓なら↓、下が↑なら↑とみなす
                 d = 'down' if arr.get((i - 1, j)) == 'down' else 'up' if arr.get((i + 1, j)) == 'up' else None
                 log.append(f'矢印なしの空欄を {d} とみなした: {L} AQL {AQL[j]}')
             k = i
@@ -127,7 +109,6 @@ def table2(page, log):
 
 def table1(page):
     rows = []
-    # 行ごとに「下限 To 上限 文字×7」または「下限 And Over 文字×7」を拾う
     W = words(page)
     lines = {}
     for w in W: lines.setdefault(round(w[1]), []).append(w)
@@ -145,9 +126,7 @@ if __name__ == '__main__':
             'codeLetters': table1(doc[16]),
             'plans': {name: table2(doc[pg - 1], log) for name, pg in PAGES.items()}}
     for m in log: print(m)
-    js = ('// MIL-STD-105E 判読用写しから抽出した表I・表II-A/B/C（extract_mil105e.py で再生成）\n'
-          '// plans[厳しさ][サンプル文字] = AQL 26列ぶんの [n, Ac, Re]（矢印は解決済み）\n'
-          'const MIL105E_LEGIBLE = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n'
+    js = ('const MIL105E_LEGIBLE = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n'
           "if (typeof module !== 'undefined') module.exports = MIL105E_LEGIBLE;\n")
     (Path(__file__).parent / 'mil105e-legible.js').write_text(js, encoding='utf-8', newline='\n')
     print('表I', len(data['codeLetters']), '行 / 表II', {k: len(v) for k, v in data['plans'].items()}, '行')

@@ -1,5 +1,3 @@
-// 計算ライブラリと AQL 表の照合ロジック（ブラウザの test.html と Node の test.js で共用）
-// 戻り値: [種類, 条件, 計算値, 参照値, 一致したか] の配列。ORIG（MIL-STD-105E 写しの抽出値）を渡すと原本との照合も行う
 (function (root) {
   'use strict';
 
@@ -7,7 +5,6 @@
     const near = (a, b, tol) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
     const rows = [];
 
-    // scipy で求めた参照値との照合
     for (const r of REFERENCE) {
       let got, exp, ok, cond;
       if (r.kind === 'binom') { got = S.binomCdf(r.c, r.n, r.p); exp = r.v; ok = near(got, exp, 1e-9); cond = `P(X≤${r.c}) n=${r.n} p=${r.p}`; }
@@ -37,12 +34,10 @@
         got = n === null ? 'なし' : `n=${n}`; exp = r.n === null ? 'なし' : `n=${r.n}`; ok = got === exp;
         cond = `不良率上限=${r.pu} 許容不良数=${r.x} 信頼度=${r.conf}${r.N ? ` N=${r.N}` : ''}`;
       }
-      // 未知の種類が混ざったら不一致として扱う（照合漏れを防ぐ）
       if (cond === undefined) { cond = JSON.stringify(r); got = '―'; exp = '―'; ok = false; }
       rows.push([r.kind, cond, got, exp, ok]);
     }
 
-    // AQL表の既知値（ロットサイズ, 検査水準, AQL, 厳しさ → サンプル文字, n, Ac, Re）
     const known = [
       [1000, 'II', '1.0', 'normal', 'J', 80, 2, 3], [1000, 'II', '2.5', 'normal', 'J', 80, 5, 6],
       [1000, 'II', '0.65', 'normal', 'J', 80, 1, 2], [1000, 'II', '0.40', 'normal', 'J', 125, 1, 2],
@@ -60,12 +55,6 @@
     return rows;
   }
 
-  // MIL-STD-105E の判読用写し（mil105e-legible.js）と AQL 表の全セルを照合する。
-  // 写しには転記の誤りが見つかっているので、次の訂正を当ててから照合する（訂正した件数も検査する）
-  //   - 表II-A：「44 65」と印字されたセル（矢印で参照されるセルを含めて 54 セル）→ Re は 45。
-  //     一回抜取のなみ検査は常に Re = Ac + 1 で、同じ列の他の行もすべて「44 45」
-  //   - 表I ロットサイズ 51〜90：写しは次の行（91〜150）と同じ並びになっている → B B C C C E F
-  //   - 表I ロットサイズ 501〜1200 の水準 III：写しは H（前後の行 J→L と単調にならない）→ K
   const ERRATA_44_65 = 54;
   const ERRATA_TABLE1 = { 4: 'BBCCCEF', 8: 'CCEFGJK' };
 
@@ -90,7 +79,6 @@
       const exp = ERRATA_TABLE1[i] !== undefined ? ERRATA_TABLE1[i] : O.codeLetters[i];
       if (code !== exp) bad1.push(`${T.lotRanges[i].join('〜')}: 表 ${code} 原本 ${exp}`);
     });
-    // 訂正箇所の写しの値が想定どおり（写しが変わったら訂正の前提を見直す）
     const errOk = O.codeLetters[4] === 'BBCDDFG' && O.codeLetters[8] === 'CCEFGJH';
     rows.push(['原本照合', '表I サンプル文字 全行', bad1.length ? bad1.join(' ; ') : `${T.codeLetters.length} 行一致`,
       `${T.codeLetters.length} 行（写しの誤り2行を訂正）`, bad1.length === 0 && errOk && O.codeLetters.length === T.codeLetters.length]);

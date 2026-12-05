@@ -22,7 +22,6 @@
 <script src="mil105e-legible.js"></script>
 <script src="check.js"></script>
 <script>
-// 照合ロジックは check.js（Node の test.js と共用）
 const rows = runChecks(window.SampStats, AQL_TABLE, REFERENCE, MIL105E_LEGIBLE);
 const fails = rows.filter(r => !r[4]).length;
 document.getElementById('sum').innerHTML = fails ? `<span class="ng">${fails} 件不一致</span> / ${rows.length} 件` : `<span class="ok">全 ${rows.length} 件一致</span>`;
