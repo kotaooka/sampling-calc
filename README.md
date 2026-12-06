@@ -1,15 +1,35 @@
-# 抜取検査計算機（sampling-calc）
+<div align="center">
 
-ロットから何個か抜き取って検査するときに、「このロットはどれくらいの確率で合格するか」「何個抜けばいいか」を計算する Web ツールです。結果はグラフで表示します。
+<img src="icons/icon-512.png" width="112" alt="">
 
-**https://kotaooka.github.io/sampling-calc/**
+<h1>抜取検査計算機（sampling-calc）</h1>
+
+<p><b>ロットから何個か抜き取って検査するときに、「このロットはどれくらいの確率で合格するか」「何個抜けばいいか」を計算する Web ツールです。</b><br>
+結果はグラフで表示します。</p>
+
+<p>
+<a href="https://kotaooka.github.io/sampling-calc/"><b>Web 版を開く</b></a> ·
+<a href="https://kotaooka.github.io/qc-workbench/"><b>QC Workbench</b></a> ·
+<a href="#できること"><b>できること</b></a> ·
+<a href="#計算の検証"><b>計算の検証</b></a>
+</p>
+
+<p>
+<a href="https://github.com/kotaooka/sampling-calc/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/kotaooka/sampling-calc/test.yml?branch=main&style=flat&label=tests" alt="tests"></a>
+<img src="https://img.shields.io/badge/PWA-offline-1d5c96?style=flat" alt="PWA offline">
+<a href="LICENSE"><img src="https://img.shields.io/github/license/kotaooka/sampling-calc?style=flat&color=1d5c96" alt="License"></a>
+</p>
+
+<p>
+<img src="docs/screenshots/mobile.png" width="300" alt="スマホでの表示（合格率タブ）">
+</p>
+
+</div>
 
 - インストールは不要で、ブラウザで開くだけで使えます
 - **入力したデータやファイルは、この端末の外に送りません**。計算はすべてブラウザの中で行います
 - 画面の字体（BIZ UDPゴシック・IBM Plex Mono）は Google Fonts から読み込むため、開いたときに Google のサーバーへ接続します
 - 一度開けば**オフラインでも動きます**。スマートフォンやPCにアプリとして追加することもできます
-
-<p align="center"><img src="docs/screenshots/mobile.png" width="300" alt="スマホでの表示（合格率タブ）"></p>
 
 ## できること
 
