@@ -11,7 +11,8 @@
 <a href="https://kotaooka.github.io/sampling-calc/"><b>Web 版を開く</b></a> ·
 <a href="https://kotaooka.github.io/qc-workbench/"><b>QC Workbench</b></a> ·
 <a href="#できること"><b>できること</b></a> ·
-<a href="#計算の検証"><b>計算の検証</b></a>
+<a href="#計算の検証"><b>計算の検証</b></a> ·
+<a href="README.en.md" lang="en"><b>English</b></a>
 </p>
 
 <p>
@@ -30,6 +31,7 @@
 - **入力したデータやファイルは、この端末の外に送りません**。計算はすべてブラウザの中で行います
 - 画面の字体（BIZ UDPゴシック・IBM Plex Mono）は Google Fonts から読み込むため、開いたときに Google のサーバーへ接続します
 - 一度開けば**オフラインでも動きます**。スマートフォンやPCにアプリとして追加することもできます
+- 英語版（[English](https://kotaooka.github.io/sampling-calc/en/)）もあります。画面の右上のリンクで切り替えます（入力した条件はそのまま引き継ぎます）
 
 ## できること
 
@@ -121,6 +123,8 @@ push のたびに GitHub Actions で `node tests/test.js` を実行し、次の�
 - **Clopper-Pearson の信頼区間**：scipy の beta 分布で求めた値（5 件、相対差 10⁻⁷ 以内）
 - **抜取方式の設計・ロット合格率・必要な抜取数**：scipy で求めた値（19 件）
 - **AQL 表**：MIL-STD-105E（1989-05-10）による既知の値 8 件と、原本の写しから読み取った表 I・表 II-A/B/C の全セルとの照合 5 件
+
+あわせて英語版を 11 件確かめています（画面とスクリプトの日本語の文すべてに訳があり、作った英語版のページが日本語版と食い違わず、英語版に日本語が残らず、差し込む値の印（{0} など）が訳と一致する）。
 
 参照値は `python tests/make_reference.py` で作り直せます（scipy が必要）。ブラウザで一覧したいときは `tests/test.html` を開いてください。
 

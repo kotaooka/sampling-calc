@@ -7,15 +7,23 @@ NAME = ["抜取検査計算機"]
 SUBTITLE = ["ロットの合格確率・AQL方式・OC曲線を", "計算し、抜取方式を比べる"]
 CHIPS = [["合格確率", "AQL表", "OC曲線"], ["逆設計", "不良率の区間推定"]]
 FIG_W = 360
+EN = "--en" in sys.argv
+if EN:
+    sys.argv.remove("--en")
+    OUT = "og-en.png"
+    NAME = ["Acceptance", "Sampling", "Calculator"]
+    SUBTITLE = ["Probability of acceptance, AQL plans", "and OC curves to compare plans"]
+    CHIPS = [["Pa", "AQL tables", "OC curves"], ["Plan design", "Confidence limits"]]
+
 
 
 def figure(d, font):
     x0, top, base, pmax = 0, 40, 340, 0.12
     lf = font("Regular", 21)
-    d.text((x0 * K, (top - 14) * K), "合格確率", font=lf, fill=SOFT, anchor="lb")
+    d.text((x0 * K, (top - 14) * K), "Pa" if EN else "合格確率", font=lf, fill=SOFT, anchor="lb")
     d.line([(x0 * K, top * K), (x0 * K, base * K)], fill=(255, 255, 255, 150), width=2 * K)
     d.line([(x0 * K, base * K), (FIG_W * K, base * K)], fill=(255, 255, 255, 150), width=2 * K)
-    d.text(((FIG_W / 2) * K, (base + 22) * K), "不良率p", font=lf, fill=SOFT, anchor="mt")
+    d.text(((FIG_W / 2) * K, (base + 22) * K), "Fraction nonconforming p" if EN else "不良率p", font=lf, fill=SOFT, anchor="mt")
 
     def pa(p, n, c):
         return sum(math.comb(n, k) * p ** k * (1 - p) ** (n - k) for k in range(c + 1))

@@ -13,9 +13,9 @@ jobs:
         with:
           node-version: "22"
       - run: pip install markdown
-      - name: 解説（docs/explanation.md）の埋め込みが最新か
-        run: python tools/build.py && git diff --exit-code index.html
-      - name: コミット済みの参照値との照合
+      - name: 解説（docs/explanation.md・docs/explanation.en.md）の埋め込みが最新か
+        run: python tools/build.py && git diff --exit-code index.html i18n/explanation.en.html
+      - name: コミット済みの参照値との照合（英語版の生成物の食い違いも確かめる）
         run: node tests/test.js
       - run: pip install scipy
       # 参照値を最新の scipy で作り直し、もう一度照合する（参照値ファイル自体の古さ・誤りも検出する）

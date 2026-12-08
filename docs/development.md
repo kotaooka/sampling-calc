@@ -6,8 +6,14 @@
 
 ```
 README.md             利用者向けの説明
+README.en.md          利用者向けの説明（英語）
 docs/development.md   この文書
-index.html            画面
+index.html            画面（日本語版）
+en/index.html         英語版の画面。tools/make-en.js が index.html・i18n/en.json・i18n/explanation.en.html から作る（手で直さない）
+i18n/en.json          英語の訳（日本語の文 → 英語の文の辞書）
+i18n/explanation.en.html  英語の解説の HTML。tools/build.py が docs/explanation.en.md から作る（手で直さない）
+js/i18n.js            画面の文を <html lang> に合わせて訳す I18N.t()。{0} などに値を差し込む
+js/i18n-en.js         英語の辞書（window.I18N_EN）。tools/make-en.js が作る（手で直さない）
 manifest.webmanifest  アプリとして入れるための設定
 sw.js                 オフライン用のキャッシュ処理（Service Worker）
 icons/                アプリアイコン
@@ -18,19 +24,33 @@ tests/                計算の照合テスト（test.js / test.html / check.js 
 .github/workflows/     push 時の自動テスト
 docs/screenshots/     README 用のスクリーンショット
 tools/screenshots.py  スクリーンショットの撮影スクリプト
-tools/make_og.py      og.png（SNS 共有用の画像）を作る
-og.png                SNS 共有用の画像
-tools/build.py        解説（docs/explanation.md）を index.html に埋め込む
+tools/make_og.py      og.png・og-en.png（SNS 共有用の画像）を作る
+og.png / og-en.png    SNS 共有用の画像（英語は og-en.png）
+tools/build.py        解説（docs/explanation.md）を index.html に埋め込み、英語の解説（docs/explanation.en.md）を i18n/explanation.en.html にする
 docs/explanation.md   「解説」タブの原稿
+docs/explanation.en.md  英語版の「How it works」タブの原稿
+tools/make-en.js      英語版（en/index.html・js/i18n-en.js）を作る
+tools/i18n-scan.js    JS の文字列を調べる（訳の漏れ・テンプレート文字列に直接書いた日本語）
+tools/check-en.js     英語版の画面の確認（Playwright）
 ```
 
 ## 更新して公開するとき
 
-解説を直すときは `docs/explanation.md` を編集し、`python tools/build.py`（Python 3.11 以上で `pip install markdown`）で index.html に埋め込んでください。埋め込み忘れは CI で検出します。解説に載せた計算例の数値は、計算の式を変えたら計算し直してください。
+解説を直すときは `docs/explanation.md`（英語は `docs/explanation.en.md`）を編集し、`python tools/build.py`（Python 3.11 以上で `pip install markdown`）で index.html に埋め込んだうえで、`node tools/make-en.js` で英語版を作り直してください。埋め込み忘れ・作り直し忘れは CI で検出します。解説に載せた計算例の数値は、計算の式を変えたら計算し直してください。
 
 スクリーンショット（`docs/screenshots/`、README に載せています）は `tools/screenshots.py`、og 画像（`og.png`）は `tools/make_og.py` で作ります（手順は下の「ツールの使い方」）。
 
 ファイルを直接開いた場合（file://）はオフライン機能が動きません（計算は動きます）。
+
+## 英語版
+
+- 英語版は `en/`（`https://kotaooka.github.io/sampling-calc/en/`）。ブラウザの言語では切り替えず、ヘッダーのリンク（`English` / `日本語`）で切り替える。入力は URL に保存しているので、リンクにも同じ条件（`?l=…#タブ`）を付けて渡す
+- 画面の文を変えたら、`i18n/en.json` に訳を足して `node tools/make-en.js` を実行する。訳が無い文があると、一覧を出して終了コード 1 で止まる
+- `js/` と index.html の中のスクリプトの画面の文は `t('日本語の文')` で囲む。値は `t('不良{0}個', d)` のように `{0}` で差し込む（テンプレート文字列に日本語を直接書かない）
+- 英語は数値と単位の間を空け（`5 %`）、生成のときに改行しない空白（U+00A0）に置き換える。数値に桁区切りは入れない（DESIGN.md 6.4）
+- 用語は ISO 2859-1・MIL-STD-105E の英語に合わせる（inspection level、sample size code letter、normal / tightened / reduced inspection、acceptance number Ac、rejection number Re、nonconforming、nonconformities per 100 items、OC curve、AOQ・AOQL・ATI、producer's risk α・consumer's risk β）
+- `node tests/test.js` が、訳の漏れ・使っていない訳・生成したファイルの食い違い・英語版に残った日本語・`{0}` の不一致を確かめる
+- 画面の動作は `node tools/check-en.js`（Playwright。`npm i playwright` のうえ、または `NODE_PATH` で Playwright の入った node_modules を指す）で確かめる。日本語版と英語版に同じ条件を入れて数値が一致すること、全部のタブ・AQL の選択肢・不正な入力・ボタン・グラフのツールチップのあとで英語版に日本語が残らないこと、言語のリンク
 
 ## テスト
 
@@ -76,7 +96,7 @@ Python 3.11 以上で動かします（`tools/build.py` が使う markdown の�
 
 ### `tools/screenshots.py`
 
-- README 用のスクリーンショットを撮り直す（`docs/screenshots/` に保存）。5 つのタブを PC 幅（1008・ライト）で、合格率タブをスマホ幅（390×844・2 倍・ダーク）で撮る
+- README 用のスクリーンショットを撮り直す（`docs/screenshots/` に保存）。5 つのタブを PC 幅（1008・ライト）で、合格率タブをスマホ幅（390×844・2 倍・ダーク）で撮る。英語版も同じものを `en-*.png` として撮る
 - スクリプトが自分で一時的な HTTP サーバーを立てて `index.html` を開く（別のウィンドウで `python -m http.server` を起動しなくてよい）。Service Worker は止めて撮る
 - 画面と同じ字体（BIZ UDPゴシック・IBM Plex Mono）で撮るため、Google Fonts への要求を FONT_DIR の字体で返す（Google Fonts が読めない状態で撮ると日本語に中国語字形などの代替フォントが当たるため）。字体が読めていなければ中断する
 
@@ -88,13 +108,14 @@ python tools/screenshots.py FONT_DIR
 
 ### `tools/make_og.py`
 
-- SNS 共有用の og 画像（`og.png`、1200×630）を作り直す。ツール名・説明・札を変えたら走らせ直す
+- SNS 共有用の og 画像（`og.png`、1200×630）を作り直す。ツール名・説明・札を変えたら走らせ直す。`--en` を付けると英語の `og-en.png` を作る
 - 字体は BIZ UDPゴシック。`BIZUDPGothic-Regular.ttf`・`BIZUDPGothic-Bold.ttf`（Google Fonts の `ofl/bizudpgothic`）を置いたフォルダを引数で渡す。Windows に BIZ UDPゴシックが入っていれば引数は要らない
 - 文言と右の図はファイルの上の「ツールごとに変えるところ」で変える。下の共通部分は QC Workbench のほかのツールと同じなので、このリポジトリだけで直さない（直すときは references/images.md を先に直す）
 
 ```
 pip install pillow
 python tools/make_og.py [TTF のフォルダ]
+python tools/make_og.py --en [TTF のフォルダ]
 ```
 
 ## コードの根拠（規格・資料）
