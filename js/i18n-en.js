@@ -185,7 +185,7 @@ window.I18N_EN = {
   "抜取検査": "Sampling",
   "抜取検査計算機": "Acceptance Sampling Calculator",
   "抜取検査計算機：合格確率、AQL表、OC曲線、逆設計、不良率の区間推定": "Acceptance Sampling Calculator: probability of acceptance, AQL tables, OC curves, plan design, confidence limits for the fraction nonconforming",
-  "抜取検査計算機｜OC曲線・AQL・合格確率・不良率の推定": "Acceptance Sampling (AQL) Calculator | OC Curve, Sample Size, Defect Rate",
+  "抜取検査計算機｜OC曲線・AQL・合格確率・不良率の推定": "AQL Acceptance Sampling Calculator | OC Curve, Sample Size",
   "新しい版を取り込んだ。開き直すと反映される": "A new version has been downloaded. Reopen the page to use it.",
   "方式{0}を削除": "Delete plan {0}",
   "方式を追加": "Add plan",
