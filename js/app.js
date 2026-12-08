@@ -4,15 +4,20 @@
   const S = window.SampStats;
   const $ = id => document.getElementById(id);
   const embedded = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+  const t = I18N.t;
+  // 英語版は桁区切りを入れない（DESIGN.md 6.4）
+  const EN = I18N.lang === 'en';
+  const LOCALE = EN ? 'en-US' : 'ja-JP';
+  const BASE = new URL('..', document.currentScript.src);
 
-  const fmtInt = v => Number(v).toLocaleString('ja-JP');
+  const fmtInt = v => Number(v).toLocaleString(LOCALE, { useGrouping: !EN });
   function sig3(v) {
     if (!isFinite(v)) return '—';
     if (v === 0) return '0';
     const a = Math.abs(v);
     if (a < 1e-4) return v.toExponential(2);
     const d = Math.max(0, 2 - Math.floor(Math.log10(a)));
-    return Number(v.toFixed(Math.min(d, 8))).toLocaleString('ja-JP', { maximumFractionDigits: Math.min(d, 8) });
+    return Number(v.toFixed(Math.min(d, 8))).toLocaleString(LOCALE, { maximumFractionDigits: Math.min(d, 8), useGrouping: !EN });
   }
   const pct = p => sig3(p * 100) + ' %';
   const prob = p => {
@@ -35,7 +40,7 @@
       const ta = $('clip'); ta.value = text; ta.select();
       let ok = false;
       try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-      toast(ok ? done : 'コピーできなかった。表示されたテキストを手動でコピーしてほしい');
+      toast(ok ? done : t('コピーできなかった。表示されたテキストを手動でコピーしてほしい'));
     };
     try {
       navigator.clipboard.writeText(text).then(() => toast(done), fallback);
@@ -104,7 +109,7 @@
     g += `<line class="hx" x1="0" x2="0" y1="${m.t}" y2="${m.t + ph}" stroke="${c.muted}" stroke-width="1" visibility="hidden"/>`;
     opts.series.forEach((s, i) => { g += `<circle class="hd" data-i="${i}" r="4.5" fill="${s.color}" stroke="${c.surface}" stroke-width="2" visibility="hidden"/>`; });
     g += `<rect class="hit" x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="transparent"/>`;
-    host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(opts.yTitle)}のグラフ" font-family="${esc(cssVar('--f-ui'))}" style="background:${c.surface}">${g}</svg><div class="tip" hidden></div>`;
+    host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(t('{0}のグラフ', opts.yTitle))}" font-family="${esc(cssVar('--f-ui'))}" style="background:${c.surface}">${g}</svg><div class="tip" hidden></div>`;
 
     const svg = host.querySelector('svg'), tip = host.querySelector('.tip'), hit = svg.querySelector('.hit');
     const hx = svg.querySelector('.hx'), dots = svg.querySelectorAll('.hd');
@@ -175,7 +180,7 @@
       g += `<text x="${dx + 6}" y="${m.t - 8}" font-size="11.5" font-weight="700" fill="${cssVar('--ng')}">${esc(opts.divider.right)}</text>`;
     }
     opts.bars.forEach((b, i) => { g += `<rect class="bh" data-i="${i}" x="${m.l + slot * i}" y="${m.t}" width="${slot}" height="${ph}" fill="transparent"/>`; });
-    host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(opts.yTitle)}の棒グラフ" font-family="${esc(cssVar('--f-ui'))}" style="background:${c.surface}">${g}</svg><div class="tip" hidden></div>`;
+    host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(t('{0}の棒グラフ', opts.yTitle))}" font-family="${esc(cssVar('--f-ui'))}" style="background:${c.surface}">${g}</svg><div class="tip" hidden></div>`;
     const svg = host.querySelector('svg'), tip = host.querySelector('.tip');
     const show = ev => {
       const t = ev.target.closest('.bh'); if (!t) return;
@@ -216,13 +221,13 @@
       if (r.loText) g += t(x1, r.loText, x1 < m.l + 30 ? 'start' : 'middle');
       if (r.hiText) g += t(x2, r.hiText, x2 > W - m.r - 30 ? 'end' : 'middle');
     });
-    host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(opts.xTitle)}の範囲" font-family="${esc(cssVar('--f-ui'))}" style="background:${c.surface}">${g}</svg>`;
+    host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(t('{0}の範囲', opts.xTitle))}" font-family="${esc(cssVar('--f-ui'))}" style="background:${c.surface}">${g}</svg>`;
   }
 
   function splitBar(pa, okLabel, ngLabel) {
     const a = Math.max(0, Math.min(1, pa)), b = 1 - a;
     const seg = (cls, f, txt) => f > 0.0005 ? `<div class="${cls}" style="width:${(f * 100).toFixed(2)}%">${f >= 0.2 ? txt : ''}</div>` : '';
-    return `<div class="split" role="img" aria-label="${okLabel} ${prob(a)}、${ngLabel} ${prob(b)}">${seg('ok', a, `${okLabel} ${prob(a)}`)}${seg('ng', b, `${ngLabel} ${prob(b)}`)}</div>
+    return `<div class="split" role="img" aria-label="${t('{0}、{1}', `${okLabel} ${prob(a)}`, `${ngLabel} ${prob(b)}`)}">${seg('ok', a, `${okLabel} ${prob(a)}`)}${seg('ng', b, `${ngLabel} ${prob(b)}`)}</div>
       <div class="gauge-scale"><span>${okLabel} ${prob(a)}</span><span>${ngLabel} ${prob(b)}</span></div>`;
   }
   function gauge(frac, color, target) {
@@ -237,13 +242,14 @@
     if (re <= 12) {
       for (let d = 0; d <= re; d++) {
         const cls = d <= ac ? 'ok' : d >= re ? 'ng' : 'warn';
-        cells += `<span class="${cls}">${d}${d === re ? '〜' : ''}</span>`;
+        cells += `<span class="${cls}">${d === re ? t('{0}〜', d) : d}</span>`;
       }
     } else {
-      cells = `<span class="ok" style="flex:2">0〜${ac}</span>` + (re - ac > 1 ? `<span class="warn">${ac + 1}〜${re - 1}</span>` : '') + `<span class="ng" style="flex:1">${re}〜</span>`;
+      cells = `<span class="ok" style="flex:2">${t('{0}〜{1}', 0, ac)}</span>` + (re - ac > 1 ? `<span class="warn">${t('{0}〜{1}', ac + 1, re - 1)}</span>` : '') + `<span class="ng" style="flex:1">${t('{0}〜', re)}</span>`;
     }
-    return `<div class="viz"><div class="viz-title"><span>抜き取った中の${unit}数と判定</span></div><div class="jline">${cells}</div>
-      <div class="key"><span style="--c:var(--ok)">合格</span>${re - ac > 1 ? '<span style="--c:var(--warn)">合格・なみ検査へ戻す</span>' : ''}<span style="--c:var(--ng)">不合格</span></div></div>`;
+    const title = unit === 'defect' ? t('抜き取った中の欠点数と判定') : t('抜き取った中の不良数と判定');
+    return `<div class="viz"><div class="viz-title"><span>${title}</span></div><div class="jline">${cells}</div>
+      <div class="key"><span style="--c:var(--ok)">${t('合格')}</span>${re - ac > 1 ? `<span style="--c:var(--warn)">${t('合格・なみ検査へ戻す')}</span>` : ''}<span style="--c:var(--ng)">${t('不合格')}</span></div></div>`;
   }
   const tile = (k, v, color) => `<div class="tile" style="--c:${color || 'var(--line)'}"><div class="k">${k}</div><div class="v">${v}</div></div>`;
 
@@ -261,7 +267,7 @@
     }
     return Math.min(niceMax(mx * 1.05), 50);
   }
-  const distName = { binomial: '二項分布', hypergeometric: '超幾何分布', poisson: 'ポアソン分布' };
+  const distName = { binomial: t('二項分布'), hypergeometric: t('超幾何分布'), poisson: t('ポアソン分布') };
   const OK = () => cssVar('--ok'), NG = () => cssVar('--ng');
 
   const TABS = ['lot', 'aql', 'oc', 'design', 'est', 'explain'];
@@ -285,6 +291,9 @@
       q.set('d', [state.d.p1, state.d.a, state.d.p2, state.d.b, state.d.N].join('~'));
       q.set('e', [state.e.n, state.e.x, state.e.conf, state.e.N, state.e.mode, state.e.pu, state.e.xa].join('~'));
       history.replaceState(null, '', '?' + q.toString() + '#' + state.tab);
+      // もう一方の言語へのリンクにも同じ条件を渡す（入力は URL に保存しているため）
+      const lang = document.querySelector('a.lang');
+      if (lang) lang.setAttribute('href', lang.getAttribute('href').split(/[?#]/)[0] + '?' + q.toString() + '#' + state.tab);
     } catch (e) { }
   }
   function loadUrl() {
@@ -334,7 +343,7 @@
     sync();
     return sync;
   }
-  const errBox = (el, msg) => { el.innerHTML = `<div class="eyebrow">入力エラー</div><div class="big">${msg}</div>`; };
+  const errBox = (el, msg) => { el.innerHTML = `<div class="eyebrow">${t('入力エラー')}</div><div class="big">${t(msg)}</div>`; };
 
   function renderLot() {
     const st = state.lot;
@@ -351,26 +360,26 @@
     let D;
     if (byCount) {
       D = st.D;
-      $('l-D-hint').textContent = `不良率に直すと${pct(D / N)}`;
+      $('l-D-hint').textContent = t('不良率に直すと{0}', pct(D / N));
     } else {
       const exact = pP / 100 * N; D = Math.round(exact);
-      $('l-D-hint').textContent = `ロット内の不良${fmtInt(D)}個` + (Math.abs(exact - D) > 1e-9 ? `（${sig3(exact)}個を四捨五入）` : '');
+      $('l-D-hint').textContent = Math.abs(exact - D) > 1e-9 ? t('ロット内の不良{0}個（{1}個を四捨五入）', fmtInt(D), sig3(exact)) : t('ロット内の不良{0}個', fmtInt(D));
     }
     const J = S.lotJudge(N, D, n, c);
     const pa = J.pa;
 
-    v.innerHTML = `<div class="eyebrow">このロットが合格する確率</div>
+    v.innerHTML = `<div class="eyebrow">${t('このロットが合格する確率')}</div>
       <div class="big">${num(prob(pa))}</div>
-      ${splitBar(pa, '合格', '不合格')}
-      <p class="note">不良${fmtInt(D)}個を含む${fmtInt(N)}個のロットから${fmtInt(n)}個を抜き取り、不良が${c}個以下なら合格とする場合。</p>`;
+      ${splitBar(pa, t('合格'), t('不合格'))}
+      <p class="note">${t('不良{0}個を含む{1}個のロットから{2}個を抜き取り、不良が{3}個以下なら合格とする場合。', fmtInt(D), fmtInt(N), fmtInt(n), c)}</p>`;
 
-    const badTxt = D / N >= 0.12 ? `不良${fmtInt(D)}` : '';
+    const badTxt = D / N >= 0.12 ? t('不良{0}', fmtInt(D)) : '';
     $('l-lot').innerHTML = `
-      <div class="viz-title"><span>ロット${fmtInt(N)}個の中身</span><b>不良${fmtInt(D)}個（${pct(D / N)}）</b></div>
-      ${lotBar([{ cls: 'bad', n: D, text: badTxt }, { cls: 'good', n: N - D, text: `良品${fmtInt(N - D)}` }])}
-      <div class="viz-title" style="margin-top:8px"><span>検査する範囲</span><b>${fmtInt(n)}個（${pct(n / N)}）</b></div>
-      ${lotBar([{ cls: 'samp', n, text: n / N >= 0.15 ? `検査${fmtInt(n)}` : '' }, { cls: 'rest', n: N - n, text: `検査しない${fmtInt(N - n)}` }])}
-      <div class="key"><span style="--c:var(--ng)">不良</span><span style="--c:var(--accent)">抜き取って検査</span><span style="--c:var(--grid)">良品・検査しない</span></div>`;
+      <div class="viz-title"><span>${t('ロット{0}個の中身', fmtInt(N))}</span><b>${t('不良{0}個（{1}）', fmtInt(D), pct(D / N))}</b></div>
+      ${lotBar([{ cls: 'bad', n: D, text: badTxt }, { cls: 'good', n: N - D, text: t('良品{0}', fmtInt(N - D)) }])}
+      <div class="viz-title" style="margin-top:8px"><span>${t('検査する範囲')}</span><b>${t('{0}個（{1}）', fmtInt(n), pct(n / N))}</b></div>
+      ${lotBar([{ cls: 'samp', n, text: n / N >= 0.15 ? t('検査{0}', fmtInt(n)) : '' }, { cls: 'rest', n: N - n, text: t('検査しない{0}', fmtInt(N - n)) }])}
+      <div class="key"><span style="--c:var(--ng)">${t('不良')}</span><span style="--c:var(--accent)">${t('抜き取って検査')}</span><span style="--c:var(--grid)">${t('良品・検査しない')}</span></div>`;
 
     let kMax = 0, cum = 0;
     for (let d = 0; d < J.pmf.length; d++) { cum += J.pmf[d]; kMax = d; if (cum >= 0.9995 && d >= c + 1) break; }
@@ -380,33 +389,34 @@
     for (let d = 0; d <= kMax; d++) {
       const y = J.pmf[d] || 0; yMx = Math.max(yMx, y);
       const ok = d <= c;
-      bars.push({ label: String(d), y, color: ok ? OK() : NG(), tip: `<div>不良${d}個</div><div><b class="num">${prob(y)}</b>（${ok ? '合格' : '不合格'}）</div>` });
+      bars.push({ label: String(d), y, color: ok ? OK() : NG(), tip: `<div>${t('不良{0}個', d)}</div><div><b class="num">${prob(y)}</b>${ok ? t('（合格）') : t('（不合格）')}</div>` });
     }
-    $('l-dist-title').textContent = `抜き取った${fmtInt(n)}個に入る不良の数`;
+    $('l-dist-title').textContent = t('抜き取った{0}個に入る不良の数', fmtInt(n));
     drawBars($('l-dist'), {
       bars, yMax: niceMax(yMx * 1.12), yFmt: y => Math.round(y * 100) + '%',
-      xTitle: '抜き取った中の不良数 [個]', yTitle: '起こる確率',
-      divider: { after: c, left: '合格', right: '不合格' },
+      xTitle: t('抜き取った中の不良数 [個]'), yTitle: t('起こる確率'),
+      divider: { after: c, left: t('合格'), right: t('不合格') },
       showValues: b => kMax <= 14 && b.y >= 0.005, valueFmt: y => (y * 100).toFixed(y >= 0.1 ? 0 : 1) + '%'
     });
-    $('l-dist-key').innerHTML = `<span style="--c:var(--ok)">合格になる（${c}個以下）</span><span style="--c:var(--ng)">不合格になる（${c + 1}個以上）</span><span style="--c:transparent">平均${sig3(J.mean)}個</span>`;
+    $('l-dist-key').innerHTML = `<span style="--c:var(--ok)">${t('合格になる（{0}個以下）', c)}</span><span style="--c:var(--ng)">${t('不合格になる（{0}個以上）', c + 1)}</span><span style="--c:transparent">${t('平均{0}個', sig3(J.mean))}</span>`;
 
     const okN = Math.round(pa * 100);
     $('l-waffle').innerHTML = Array.from({ length: 100 }, (_, i) => `<i class="${i < okN ? '' : 'r'}"></i>`).join('');
+    const pcs = t('個');
     $('l-tiles').innerHTML = [
-      tile('合格するロット', `${num(sig3(pa * 100))} <small>ロット</small>`, 'var(--ok)'),
-      tile('不良を1個以上見つける確率', num(prob(J.pFindAny)), 'var(--accent)'),
-      tile('合格ロットに残る不良（1ロット平均）', pa > 0 ? `${num(sig3(J.escapePerLot / pa))} <small>個</small>` : '—', 'var(--ng)'),
-      tile('100ロットで流出する不良（合計）', `${num(sig3(J.escapePerLot * 100))} <small>個</small>`, 'var(--ng)')
+      tile(t('合格するロット'), `${num(sig3(pa * 100))} <small>${t('ロット')}</small>`, 'var(--ok)'),
+      tile(t('不良を1個以上見つける確率'), num(prob(J.pFindAny)), 'var(--accent)'),
+      tile(t('合格ロットに残る不良（1ロット平均）'), pa > 0 ? `${num(sig3(J.escapePerLot / pa))} <small>${pcs}</small>` : '—', 'var(--ng)'),
+      tile(t('100ロットで流出する不良（合計）'), `${num(sig3(J.escapePerLot * 100))} <small>${pcs}</small>`, 'var(--ng)')
     ].join('');
 
     const plan = { n, c, N };
     const xMax = Math.max(autoXMax([plan], () => 'hypergeometric'), niceMax(Math.max(pP / 100, 0.001) * 1.4));
     drawChart($('l-oc'), {
-      series: [{ name: '合格確率', pts: seriesFrom(plan, 'hypergeometric', Math.min(1, xMax), 'pa').pts, color: cssVar('--s1') }],
+      series: [{ name: t('合格確率'), pts: seriesFrom(plan, 'hypergeometric', Math.min(1, xMax), 'pa').pts, color: cssVar('--s1') }],
       xMax: Math.min(1, xMax), yMax: 1, xFmt: x => sig3(x * 100), yFmt: y => Math.round(y * 100) + '%',
-      xTitle: 'ロットの不良率 [%]', yTitle: '合格確率', tipX: x => '不良率' + pct(x), tipY: y => prob(y),
-      markers: [{ x: D / N, y: pa, label: 'このロット', color: cssVar('--ink') }]
+      xTitle: t('ロットの不良率 [%]'), yTitle: t('合格確率'), tipX: x => t('不良率{0}', pct(x)), tipY: y => prob(y),
+      markers: [{ x: D / N, y: pa, label: t('このロット'), color: cssVar('--ink') }]
     });
     let nMax = Math.max(2 * n, 10);
     if (D > 0) { for (let t = n; t <= N; t = Math.ceil(t * 1.25) + 1) { if (S.hypergeomCdf(c, N, D, t) < 0.02) { nMax = Math.max(nMax, Math.ceil(t * 1.15)); break; } nMax = Math.max(nMax, t); if (t > 20000) break; } }
@@ -415,10 +425,10 @@
     for (let t = 1; t <= nMax; t += step) pts.push([t, S.hypergeomCdf(c, N, D, t)]);
     if (pts[pts.length - 1][0] !== nMax) pts.push([nMax, S.hypergeomCdf(c, N, D, nMax)]);
     drawChart($('l-nn'), {
-      series: [{ name: '合格確率', pts, color: cssVar('--s2') }],
+      series: [{ name: t('合格確率'), pts, color: cssVar('--s2') }],
       xMax: nMax, yMax: 1, xFmt: x => fmtInt(Math.round(x)), yFmt: y => Math.round(y * 100) + '%',
-      xTitle: '抜き取り数 [個]', yTitle: '合格確率', tipX: x => '抜き取り' + fmtInt(Math.round(x)) + '個', tipY: y => prob(y),
-      markers: [{ x: n, y: pa, label: `いまの${fmtInt(n)}個`, color: cssVar('--ink') }]
+      xTitle: t('抜き取り数 [個]'), yTitle: t('合格確率'), tipX: x => t('抜き取り{0}個', fmtInt(Math.round(x))), tipY: y => prob(y),
+      markers: [{ x: n, y: pa, label: t('いまの{0}個', fmtInt(n)), color: cssVar('--ink') }]
     });
   }
   [['l-N', 'N'], ['l-p', 'p'], ['l-D', 'D'], ['l-n', 'n'], ['l-c', 'c']].forEach(([id, k]) => $(id).addEventListener('input', e => { state.lot[k] = e.target.value === '' ? NaN : +e.target.value; render(); }));
@@ -431,11 +441,11 @@
   });
   $('l-from-aql').addEventListener('click', () => {
     const st = state.aql, r = lookupAql(Math.floor(st.N), st.lv, st.aql, st.sev);
-    if (!r) { toast('AQL方式の入力を確認してほしい'); return; }
+    if (!r) { toast(t('AQL方式の入力を確認してほしい')); return; }
     state.lot.N = Math.floor(st.N); state.lot.n = Math.min(r.n, state.lot.N); state.lot.c = r.ac;
     $('l-N').value = state.lot.N; $('l-n').value = state.lot.n; $('l-c').value = state.lot.c;
     render();
-    toast(`AQL ${st.aql}・水準${st.lv}の方式（n=${r.n}, c=${r.ac}）を入れた`);
+    toast(t('AQL {0}・水準{1}の方式（n={2}, c={3}）を入れた', st.aql, st.lv, r.n, r.ac));
   });
 
   const aqlSel = $('aql-aql');
@@ -465,42 +475,42 @@
     const st = state.aql;
     const N = Math.floor(st.N), aqlV = parseFloat(st.aql), perUnit = aqlV > 10;
     $('aql-unit-hint').textContent = perUnit
-      ? '10を超えるAQLは「100単位当たりの欠点数」として扱う'
-      : '不良率 [%]（100単位当たりの欠点数としても使える）';
+      ? t('10を超えるAQLは「100単位当たりの欠点数」として扱う')
+      : t('不良率 [%]（100単位当たりの欠点数としても使える）');
     const v = $('aql-verdict'), viz = $('aql-viz');
     if (!(N >= 2)) { errBox(v, 'ロットサイズは2以上の整数で入力する'); viz.innerHTML = ''; $('aql-chart').innerHTML = ''; return; }
     const r = lookupAql(N, st.lv, st.aql, st.sev);
-    const unit = perUnit ? '欠点' : '不良';
+    const unit = perUnit ? 'defect' : 'item';
     const full = r.n >= N;
-    const sevName = { normal: 'なみ検査', tightened: 'きつい検査', reduced: 'ゆるい検査' }[st.sev];
+    const sevName = { normal: t('なみ検査'), tightened: t('きつい検査'), reduced: t('ゆるい検査') }[st.sev];
     if (full) {
-      v.innerHTML = `<div class="eyebrow">${sevName}・サンプル文字${r.used}</div>
-        <div class="big">全数検査</div>
-        <div class="rules"><span class="chip warn"><span class="ic">!</span>表のサンプル数n = ${num(fmtInt(r.n))}がロットサイズ以上</span></div>
-        <p class="note">MIL-STD-105Eでは、サンプル数がロットサイズ以上になる場合は全数検査を行う。</p>`;
+      v.innerHTML = `<div class="eyebrow">${t('{0}・サンプル文字{1}', sevName, r.used)}</div>
+        <div class="big">${t('全数検査')}</div>
+        <div class="rules"><span class="chip warn"><span class="ic">!</span>${t('表のサンプル数n = {0}がロットサイズ以上', num(fmtInt(r.n)))}</span></div>
+        <p class="note">${t('MIL-STD-105Eでは、サンプル数がロットサイズ以上になる場合は全数検査を行う。')}</p>`;
     } else {
-      let rules = `<span class="chip ok"><span class="ic">✓</span>${unit} ${num(r.ac)}個以下 → 合格</span>
-        <span class="chip ng"><span class="ic">✕</span>${num(r.re)}個以上 → 不合格</span>`;
+      let rules = `<span class="chip ok"><span class="ic">✓</span>${perUnit ? t('欠点 {0}個以下 → 合格', num(r.ac)) : t('不良 {0}個以下 → 合格', num(r.ac))}</span>
+        <span class="chip ng"><span class="ic">✕</span>${t('{0}個以上 → 不合格', num(r.re))}</span>`;
       let extra = '';
       if (r.re - r.ac > 1) {
         const a = r.ac + 1, b = r.re - 1;
-        rules += `<span class="chip warn"><span class="ic">!</span>${num(a === b ? a : a + '〜' + b)}個 → 合格だが、なみ検査に戻す</span>`;
-        extra = '<p class="note">ゆるい検査で合格判定個数と不合格判定個数の間に差があるのはMIL-STD-105Eの規定。JIS Z 9015-1:2006ではこの差は解消されている。</p>';
+        rules += `<span class="chip warn"><span class="ic">!</span>${t('{0}個 → 合格だが、なみ検査に戻す', num(a === b ? a : t('{0}〜{1}', a, b)))}</span>`;
+        extra = `<p class="note">${t('ゆるい検査で合格判定個数と不合格判定個数の間に差があるのはMIL-STD-105Eの規定。JIS Z 9015-1:2006ではこの差は解消されている。')}</p>`;
       }
-      v.innerHTML = `<div class="eyebrow">${sevName}・サンプル文字${r.used}${r.used !== r.L ? '（表Iでは' + r.L + '）' : ''}</div>
-        <div class="big">${num(fmtInt(r.n))}個を抜き取る</div>
+      v.innerHTML = `<div class="eyebrow">${t('{0}・サンプル文字{1}', sevName, r.used)}${r.used !== r.L ? t('（表Iでは{0}）', r.L) : ''}</div>
+        <div class="big">${t('{0}個を抜き取る', num(fmtInt(r.n)))}</div>
         <div class="rules">${rules}</div>${extra}`;
     }
     const nn = Math.min(r.n, N);
     const plan = { n: nn, c: r.ac, N };
     const dist = perUnit ? 'poisson' : S.autoDist(plan);
     const pAql = aqlV / 100;
-    const badges = `<div class="badges"><span class="badge">サンプル文字 <b>${r.L}</b></span>${r.used !== r.L ? `<span class="badge">矢印で <b>${r.used}</b> に変更</span>` : ''}${full ? '' : `<span class="badge">${distName[dist]}で計算</span>`}</div>`;
-    const lotViz = `<div class="viz"><div class="viz-title"><span>ロット${fmtInt(N)}個のうち検査する数</span><b>${fmtInt(nn)}個（${pct(nn / N)}）</b></div>
-      ${lotBar([{ cls: 'samp', n: nn, text: nn / N >= 0.15 ? `検査${fmtInt(nn)}` : '' }, { cls: 'rest', n: N - nn, text: N - nn > 0 ? `検査しない${fmtInt(N - nn)}` : '' }])}</div>`;
+    const badges = `<div class="badges"><span class="badge">${t('サンプル文字 {0}', `<b>${r.L}</b>`)}</span>${r.used !== r.L ? `<span class="badge">${t('矢印で {0} に変更', `<b>${r.used}</b>`)}</span>` : ''}${full ? '' : `<span class="badge">${t('{0}で計算', distName[dist])}</span>`}</div>`;
+    const lotViz = `<div class="viz"><div class="viz-title"><span>${t('ロット{0}個のうち検査する数', fmtInt(N))}</span><b>${t('{0}個（{1}）', fmtInt(nn), pct(nn / N))}</b></div>
+      ${lotBar([{ cls: 'samp', n: nn, text: nn / N >= 0.15 ? t('検査{0}', fmtInt(nn)) : '' }, { cls: 'rest', n: N - nn, text: N - nn > 0 ? t('検査しない{0}', fmtInt(N - nn)) : '' }])}</div>`;
     if (full) {
       viz.innerHTML = lotViz + badges;
-      $('aql-chart').innerHTML = '<p class="note">全数検査のためOC曲線はない。</p>';
+      $('aql-chart').innerHTML = `<p class="note">${t('全数検査のためOC曲線はない。')}</p>`;
       renderAql.last = null;
       return;
     }
@@ -508,23 +518,23 @@
     const lim = perUnit ? 50 : 1;
     const p95 = S.pAtPa(0.95, plan, dist, lim), p50 = S.pAtPa(0.50, plan, dist, lim), p10 = S.pAtPa(0.10, plan, dist, lim);
     viz.innerHTML = judgeLine(r.ac, r.re, unit) + lotViz +
-      `<div class="viz"><div class="viz-title"><span>品質がちょうどAQLのロットが合格する確率</span><b>${prob(paAql)}</b></div>${gauge(paAql, cssVar('--ok'))}<div class="gauge-scale"><span>0 %</span><span>100 %</span></div></div>` +
+      `<div class="viz"><div class="viz-title"><span>${t('品質がちょうどAQLのロットが合格する確率')}</span><b>${prob(paAql)}</b></div>${gauge(paAql, cssVar('--ok'))}<div class="gauge-scale"><span>0 %</span><span>100 %</span></div></div>` +
       badges;
     const xMax = autoXMax([plan], () => dist);
     const s = seriesFrom(plan, dist, xMax, 'pa');
     drawChart($('aql-chart'), {
-      series: [{ name: '合格確率', pts: s.pts, color: cssVar('--s1') }],
+      series: [{ name: t('合格確率'), pts: s.pts, color: cssVar('--s1') }],
       xMax, yMax: 1,
       xFmt: x => sig3(x * 100), yFmt: y => Math.round(y * 100) + '%',
-      xTitle: perUnit ? 'ロットの品質 [100単位当たり欠点数]' : 'ロットの不良率 [%]',
-      yTitle: '合格確率',
-      tipX: x => (perUnit ? '欠点数' + sig3(x * 100) + ' /100単位' : '不良率' + pct(x)),
+      xTitle: perUnit ? t('ロットの品質 [100単位当たり欠点数]') : t('ロットの不良率 [%]'),
+      yTitle: t('合格確率'),
+      tipX: x => (perUnit ? t('欠点数{0} /100単位', sig3(x * 100)) : t('不良率{0}', pct(x))),
       tipY: y => prob(y),
       vlines: [{ x: pAql, label: 'AQL' }],
       markers: [
-        { x: p95, y: 0.95, label: `95 %（${sig3(p95 * 100)}）`, color: cssVar('--s1'), dy: 18 },
-        { x: p50, y: 0.50, label: `50 %（${sig3(p50 * 100)}）`, color: cssVar('--s1'), dy: -8 },
-        { x: p10, y: 0.10, label: `10 %（${sig3(p10 * 100)}）`, color: cssVar('--s1'), dy: -10 }
+        { x: p95, y: 0.95, label: t('{0} %（{1}）', 95, sig3(p95 * 100)), color: cssVar('--s1'), dy: 18 },
+        { x: p50, y: 0.50, label: t('{0} %（{1}）', 50, sig3(p50 * 100)), color: cssVar('--s1'), dy: -8 },
+        { x: p10, y: 0.10, label: t('{0} %（{1}）', 10, sig3(p10 * 100)), color: cssVar('--s1'), dy: -10 }
       ]
     });
     renderAql.last = { N, n: r.n, c: r.ac, label: `AQL ${st.aql} ${r.used}` };
@@ -536,14 +546,14 @@
   $('aql-to-oc').addEventListener('click', () => addToOc(renderAql.last));
 
   function addToOc(p) {
-    if (!p) { toast('全数検査の方式は追加できない'); return; }
+    if (!p) { toast(t('全数検査の方式は追加できない')); return; }
     const item = { N: p.N || '', n: p.n, c: p.c };
     if (ocIsExample) { state.oc.plans = []; ocIsExample = false; }
     if (state.oc.plans.length >= 3) state.oc.plans.pop();
     state.oc.plans.push(item);
     buildOcRows();
     setTab('oc');
-    toast('OC比較に追加した');
+    toast(t('OC比較に追加した'));
   }
 
   function buildOcRows() {
@@ -551,10 +561,10 @@
     host.innerHTML = state.oc.plans.map((p, i) => `
       <div class="plan-row" data-i="${i}">
         <span class="sw" style="background:var(${SERIES[i]})"></span>
-        <div class="field"><label for="oc-N${i}">N</label><input type="number" id="oc-N${i}" data-k="N" min="1" step="1" value="${p.N}" placeholder="任意"></div>
+        <div class="field"><label for="oc-N${i}">N</label><input type="number" id="oc-N${i}" data-k="N" min="1" step="1" value="${p.N}" placeholder="${t('任意')}"></div>
         <div class="field"><label for="oc-n${i}">n</label><input type="number" id="oc-n${i}" data-k="n" min="1" step="1" value="${p.n}"></div>
         <div class="field"><label for="oc-c${i}">c</label><input type="number" id="oc-c${i}" data-k="c" min="0" step="1" value="${p.c}"></div>
-        <button class="btn small" type="button" data-del="${i}" aria-label="方式${i + 1}を削除" style="margin-bottom:2px">削除</button>
+        <button class="btn small" type="button" data-del="${i}" aria-label="${t('方式{0}を削除', i + 1)}" style="margin-bottom:2px">${t('削除')}</button>
       </div>`).join('');
     $('oc-add').disabled = state.oc.plans.length >= 3;
   }
@@ -590,22 +600,22 @@
     const st = state.oc;
     const notes = [];
     const plans = validPlans().map(p => ({ ...p, N: p.N === '' ? null : p.N }));
-    if (plans.length < state.oc.plans.length) notes.push('入力に誤りがある方式は表示していない（c < n ≤ Nの整数で入力する）。');
+    if (plans.length < state.oc.plans.length) notes.push(t('入力に誤りがある方式は表示していない（c < n ≤ Nの整数で入力する）。'));
     const distOf = p => {
       if (st.dist === 'auto') return S.autoDist(p);
       if (st.dist === 'hypergeometric' && !p.N) return 'binomial';
       return st.dist;
     };
-    if (st.dist === 'hypergeometric' && plans.some(p => !p.N)) notes.push('Nが空欄の方式は二項分布で計算している。');
+    if (st.dist === 'hypergeometric' && plans.some(p => !p.N)) notes.push(t('Nが空欄の方式は二項分布で計算している。'));
     const kind = st.kind;
     let shown = plans;
     if (kind === 'ati') {
       shown = plans.filter(p => p.N);
-      if (shown.length < plans.length) notes.push('ATIはロットサイズNが必要なので、Nが空欄の方式は表示していない。');
+      if (shown.length < plans.length) notes.push(t('ATIはロットサイズNが必要なので、Nが空欄の方式は表示していない。'));
     }
-    if (kind === 'aoq' && plans.some(p => !p.N)) notes.push('Nが空欄の方式のAOQはPa × pで近似している。');
-    if (kind === 'aoq') notes.push('点は各方式のAOQL（出荷品質の最悪値）。');
-    if (ocIsExample) notes.unshift('表示中の3方式は入力例。');
+    if (kind === 'aoq' && plans.some(p => !p.N)) notes.push(t('Nが空欄の方式のAOQはPa × pで近似している。'));
+    if (kind === 'aoq') notes.push(t('点は各方式のAOQL（出荷品質の最悪値）。'));
+    if (ocIsExample) notes.unshift(t('表示中の3方式は入力例。'));
     const isPois = plans.length && plans.every(p => distOf(p) === 'poisson');
     const xMax = parseFloat(st.xmax) > 0 ? parseFloat(st.xmax) / 100 : autoXMax(plans.length ? plans : [{ n: 50, c: 1 }], distOf);
     const series = shown.map(p => {
@@ -613,15 +623,15 @@
       const s = seriesFrom(p, d, xMax, kind === 'oc' ? 'pa' : kind);
       return { name: `n=${p.n}, c=${p.c}${p.N ? ', N=' + fmtInt(p.N) : ''}`, pts: s.pts, color: cssVar(SERIES[p.i]), plan: p, dist: d };
     });
-    const unitX = isPois ? 'ロットの品質 [100単位当たり欠点数]' : 'ロットの不良率 [%]';
-    let yMax = 1, yTitle = '合格確率', yFmt = y => Math.round(y * 100) + '%', tipY = y => prob(y);
+    const unitX = isPois ? t('ロットの品質 [100単位当たり欠点数]') : t('ロットの不良率 [%]');
+    let yMax = 1, yTitle = t('合格確率'), yFmt = y => Math.round(y * 100) + '%', tipY = y => prob(y);
     if (kind === 'aoq') {
       let mx = 0; series.forEach(s => s.pts.forEach(q => { if (q[1] > mx) mx = q[1]; }));
-      yMax = niceMax(mx * 1.1 || 0.01); yTitle = 'AOQ（出荷品質）[%]'; yFmt = y => sig3(y * 100); tipY = y => pct(y);
+      yMax = niceMax(mx * 1.1 || 0.01); yTitle = t('AOQ（出荷品質）[%]'); yFmt = y => sig3(y * 100); tipY = y => pct(y);
     }
     if (kind === 'ati') {
       let mx = 0; series.forEach(s => s.pts.forEach(q => { if (q[1] > mx) mx = q[1]; }));
-      yMax = niceMax(mx || 1); yTitle = 'ATI（平均検査数）[個]'; yFmt = y => fmtInt(Math.round(y)); tipY = y => fmtInt(Math.round(y)) + '個';
+      yMax = niceMax(mx || 1); yTitle = t('ATI（平均検査数）[個]'); yFmt = y => fmtInt(Math.round(y)); tipY = y => t('{0}個', fmtInt(Math.round(y)));
     }
     const markers = [];
     if (kind === 'aoq') series.forEach(s => {
@@ -631,12 +641,12 @@
     if (series.length) {
       drawChart($('oc-chart'), {
         series, xMax, yMax, xFmt: x => sig3(x * 100), yFmt, xTitle: unitX, yTitle,
-        tipX: x => (isPois ? '欠点数' + sig3(x * 100) + ' /100単位' : '不良率' + pct(x)), tipY, markers
+        tipX: x => (isPois ? t('欠点数{0} /100単位', sig3(x * 100)) : t('不良率{0}', pct(x))), tipY, markers
       });
     } else {
-      $('oc-chart').innerHTML = '<p class="note">表示できる方式がない。</p>';
+      $('oc-chart').innerHTML = `<p class="note">${t('表示できる方式がない。')}</p>`;
     }
-    $('oc-legend').innerHTML = series.map(s => `<span style="--c:${s.color}">${esc(s.name)}・${distName[s.dist]}</span>`).join('');
+    $('oc-legend').innerHTML = series.map(s => `<span style="--c:${s.color}">${t('{0}・{1}', esc(s.name), distName[s.dist])}</span>`).join('');
     $('oc-note').textContent = notes.join(' ');
     const fq = (x, d) => isFinite(x) ? (d === 'poisson' ? sig3(x * 100) : pct(x)) : '—';
     const rows = plans.map(p => {
@@ -644,7 +654,7 @@
       const p95 = S.pAtPa(0.95, p, d, lim), p50 = S.pAtPa(0.50, p, d, lim), p10 = S.pAtPa(0.10, p, d, lim);
       const aoql = p.N ? S.curve(p, d, Math.min(lim, Math.max(xMax, p10 * 2)), 400).aoql : NaN;
       return {
-        label: `n=${p.n}, c=${p.c}` + (p.N ? `　AOQL ${pct(aoql)}` : ''),
+        label: `n=${p.n}, c=${p.c}` + (p.N ? t('　AOQL {0}', pct(aoql)) : ''),
         lo: p95, mid: p50, hi: p10, color: cssVar(SERIES[p.i]),
         loText: fq(p95, d), hiText: fq(p10, d)
       };
@@ -652,7 +662,7 @@
     if (rows.length) {
       const rMax = Math.max(xMax, ...rows.map(r => isFinite(r.hi) ? r.hi * 1.05 : 0));
       drawRanges($('oc-range'), { rows, xMax: niceMax(rMax), xFmt: x => sig3(x * 100), xTitle: unitX });
-      $('oc-range-key').innerHTML = '<span style="--c:transparent">左端 = 95 %合格する品質</span><span style="--c:transparent">○ = 50 %</span><span style="--c:transparent">右端 = 10 %しか合格しない品質</span>';
+      $('oc-range-key').innerHTML = `<span style="--c:transparent">${t('左端 = 95 %合格する品質')}</span><span style="--c:transparent">○ = 50 %</span><span style="--c:transparent">${t('右端 = 10 %しか合格しない品質')}</span>`;
     } else { $('oc-range').innerHTML = ''; $('oc-range-key').innerHTML = ''; }
     ocCache = { plans, distOf, xMax, isPois };
   }
@@ -670,7 +680,7 @@
     }
     return lines.join('\n');
   }
-  $('oc-copy').addEventListener('click', () => copyText(ocCsv(), 'CSVをコピーした'));
+  $('oc-copy').addEventListener('click', () => copyText(ocCsv(), t('CSVをコピーした')));
   $('oc-csv').addEventListener('click', () => download('oc-curve.csv', new Blob(['﻿' + ocCsv()], { type: 'text/csv' })));
   $('oc-png').addEventListener('click', () => {
     const svg = $('oc-chart').querySelector('svg'); if (!svg) return;
@@ -696,7 +706,7 @@
     const ok = actual <= target + 1e-12;
     return `<div class="viz"><div class="viz-title"><span>${title}</span><b>${prob(actual)}</b></div>
       ${gauge(actual / scale, ok ? cssVar('--ok') : cssVar('--ng'), target / scale)}
-      <div class="gauge-scale"><span>0 %</span><span>縦線 = 指定値${prob(target)}</span><span>${Math.round(scale * 100)} %</span></div></div>`;
+      <div class="gauge-scale"><span>0 %</span><span>${t('縦線 = 指定値{0}', prob(target))}</span><span>${Math.round(scale * 100)} %</span></div></div>`;
   }
   function renderDesign() {
     const st = state.d;
@@ -704,31 +714,31 @@
     const N = st.N === '' ? null : Math.floor(+st.N);
     const v = $('d-verdict'), viz = $('d-viz');
     const err = msg => { errBox(v, msg); viz.innerHTML = ''; $('d-chart').innerHTML = ''; $('d-bars').innerHTML = ''; $('d-legend').innerHTML = ''; dLast = null; };
-    if (!(p1 >= 0 && p2 > p1 && p2 < 1)) return err('0 ≤ p₁ < p₂ < 100 %で入力する');
-    if (!(a > 0 && a < 1 && b > 0 && b < 1)) return err('αとβは0〜100 %の間で入力する');
-    if (N !== null && !(N >= 2)) return err('ロットサイズは2以上の整数で入力する');
+    if (!(p1 >= 0 && p2 > p1 && p2 < 1)) return err(t('0 ≤ p₁ < p₂ < 100 %で入力する'));
+    if (!(a > 0 && a < 1 && b > 0 && b < 1)) return err(t('αとβは0〜100 %の間で入力する'));
+    if (N !== null && !(N >= 2)) return err(t('ロットサイズは2以上の整数で入力する'));
     const res = S.designPlan(p1, a, p2, b, N, 60);
     const z = S.zeroAcceptN(p2, b, N);
     const dist = res.dist;
     if (!res.plan) {
-      v.innerHTML = `<div class="eyebrow">条件を満たす方式なし</div><div class="big">c ≤ 60${N ? '、n ≤ N' : ''}の範囲では見つからない</div><p class="note">p₁ とp₂ が近すぎるか、ロットサイズに対して要求が厳しすぎる。p₂/p₁ を広げるか、α・βを緩める。</p>`;
+      v.innerHTML = `<div class="eyebrow">${t('条件を満たす方式なし')}</div><div class="big">${N ? t('c ≤ 60、n ≤ Nの範囲では見つからない') : t('c ≤ 60の範囲では見つからない')}</div><p class="note">${t('p₁ とp₂ が近すぎるか、ロットサイズに対して要求が厳しすぎる。p₂/p₁ を広げるか、α・βを緩める。')}</p>`;
       viz.innerHTML = ''; $('d-chart').innerHTML = ''; $('d-legend').innerHTML = ''; dLast = null;
     } else {
       const pl = res.plan;
-      v.innerHTML = `<div class="eyebrow">条件を満たす最小のサンプル数（${distName[dist]}）</div>
-        <div class="big">${num(fmtInt(pl.n))}個を抜き取る</div>
-        <div class="rules"><span class="chip ok"><span class="ic">✓</span>不良${num(pl.c)}個以下 → 合格</span><span class="chip ng"><span class="ic">✕</span>${num(pl.c + 1)}個以上 → 不合格</span></div>`;
-      let html = riskViz(`良いロット（不良率${pct(p1)}）を不合格にしてしまう確率`, 1 - pl.pa1, a) +
-        riskViz(`悪いロット（不良率${pct(p2)}）を合格させてしまう確率`, pl.pa2, b);
+      v.innerHTML = `<div class="eyebrow">${t('条件を満たす最小のサンプル数（{0}）', distName[dist])}</div>
+        <div class="big">${t('{0}個を抜き取る', num(fmtInt(pl.n)))}</div>
+        <div class="rules"><span class="chip ok"><span class="ic">✓</span>${t('不良 {0}個以下 → 合格', num(pl.c))}</span><span class="chip ng"><span class="ic">✕</span>${t('{0}個以上 → 不合格', num(pl.c + 1))}</span></div>`;
+      let html = riskViz(t('良いロット（不良率{0}）を不合格にしてしまう確率', pct(p1)), 1 - pl.pa1, a) +
+        riskViz(t('悪いロット（不良率{0}）を合格させてしまう確率', pct(p2)), pl.pa2, b);
       if (z) {
         const zpa1 = S.pAccept(p1, { n: z.n, c: 0, N }, dist);
         const mx = Math.max(pl.n, z.n);
-        html += `<div class="viz"><div class="viz-title"><span>必要なサンプル数の比較</span></div>
-          <div class="viz-title"><span>この方式（c = ${pl.c}）</span><b>${fmtInt(pl.n)}個</b></div>${gauge(pl.n / mx, cssVar('--s1'))}
-          <div class="viz-title" style="margin-top:4px"><span>c = 0方式</span><b>${fmtInt(z.n)}個</b></div>${gauge(z.n / mx, cssVar('--s2'))}
-          <div class="note" style="margin-top:4px">c = 0方式は良いロットを不合格にする確率が${prob(1 - zpa1)}になる。</div></div>`;
+        html += `<div class="viz"><div class="viz-title"><span>${t('必要なサンプル数の比較')}</span></div>
+          <div class="viz-title"><span>${t('この方式（c = {0}）', pl.c)}</span><b>${t('{0}個', fmtInt(pl.n))}</b></div>${gauge(pl.n / mx, cssVar('--s1'))}
+          <div class="viz-title" style="margin-top:4px"><span>${t('c = 0方式')}</span><b>${t('{0}個', fmtInt(z.n))}</b></div>${gauge(z.n / mx, cssVar('--s2'))}
+          <div class="note" style="margin-top:4px">${t('c = 0方式は良いロットを不合格にする確率が{0}になる。', prob(1 - zpa1))}</div></div>`;
       }
-      if (N) html += `<div class="viz"><div class="viz-title"><span>ロット${fmtInt(N)}個のうち検査する数</span><b>${pct(pl.n / N)}</b></div>${lotBar([{ cls: 'samp', n: pl.n, text: pl.n / N >= 0.15 ? `検査${fmtInt(pl.n)}` : '' }, { cls: 'rest', n: N - pl.n, text: `検査しない${fmtInt(N - pl.n)}` }])}</div>`;
+      if (N) html += `<div class="viz"><div class="viz-title"><span>${t('ロット{0}個のうち検査する数', fmtInt(N))}</span><b>${pct(pl.n / N)}</b></div>${lotBar([{ cls: 'samp', n: pl.n, text: pl.n / N >= 0.15 ? t('検査{0}', fmtInt(pl.n)) : '' }, { cls: 'rest', n: N - pl.n, text: t('検査しない{0}', fmtInt(N - pl.n)) }])}</div>`;
       viz.innerHTML = html;
       const planA = { n: pl.n, c: pl.c, N };
       const plans = [planA];
@@ -737,24 +747,24 @@
       const series = plans.map((p, i) => ({ name: `n=${p.n}, c=${p.c}`, pts: seriesFrom(p, dist, xMax, 'pa').pts, color: cssVar(SERIES[i]) }));
       drawChart($('d-chart'), {
         series, xMax, yMax: 1, xFmt: x => sig3(x * 100), yFmt: y => Math.round(y * 100) + '%',
-        xTitle: 'ロットの不良率 [%]', yTitle: '合格確率', tipX: x => '不良率' + pct(x), tipY: y => prob(y),
+        xTitle: t('ロットの不良率 [%]'), yTitle: t('合格確率'), tipX: x => t('不良率{0}', pct(x)), tipY: y => prob(y),
         markers: [
           { x: p1, y: 1 - a, label: `p₁, 1−α`, cross: true, dy: 18 },
           { x: p2, y: b, label: `p₂, β`, cross: true, dy: -10 }
         ]
       });
-      $('d-legend').innerHTML = series.map(s => `<span style="--c:${s.color}">${esc(s.name)}</span>`).join('') + '<span style="--c:transparent">× は指定した2点</span>';
+      $('d-legend').innerHTML = series.map(s => `<span style="--c:${s.color}">${esc(s.name)}</span>`).join('') + `<span style="--c:transparent">${t('× は指定した2点')}</span>`;
       dLast = planA;
     }
     const tried = res.tried.slice(0, 40);
     if (tried.length) {
       const mx = Math.max(...tried.map(t => t.n));
       drawBars($('d-bars'), {
-        bars: tried.map(t => ({
-          label: String(t.c), y: t.n, color: t.ok ? OK() : cssVar('--muted'),
-          tip: `<div>c = ${t.c}：n = <b class="num">${fmtInt(t.n)}</b></div><div>良いロットの合格確率${prob(t.pa1)}</div><div>悪いロットの合格確率${prob(t.pa2)}</div>`
+        bars: tried.map(r => ({
+          label: String(r.c), y: r.n, color: r.ok ? OK() : cssVar('--muted'),
+          tip: `<div>${t('c = {0}：n = {1}', r.c, `<b class="num">${fmtInt(r.n)}</b>`)}</div><div>${t('良いロットの合格確率{0}', prob(r.pa1))}</div><div>${t('悪いロットの合格確率{0}', prob(r.pa2))}</div>`
         })),
-        yMax: niceMax(mx * 1.15), yFmt: y => fmtInt(Math.round(y)), xTitle: '合格判定個数c', yTitle: '必要なサンプル数 [個]',
+        yMax: niceMax(mx * 1.15), yFmt: y => fmtInt(Math.round(y)), xTitle: t('合格判定個数c'), yTitle: t('必要なサンプル数 [個]'),
         showValues: () => tried.length <= 12, valueFmt: y => fmtInt(y)
       });
     } else $('d-bars').innerHTML = '';
@@ -777,29 +787,29 @@
     if (N !== null && !(N >= n)) return err('ロットサイズは検査数以上で入力する');
     const cp = S.clopperPearson(x, n, conf);
     const cs = Math.round(conf * 100);
-    v.innerHTML = `<div class="eyebrow">不良率の上限（信頼度${cs} %）</div>
-      <div class="big">${num(pct(cp.upper1))}以下</div>
-      <p class="note">${fmtInt(n)}個中${fmtInt(x)}個が不良のとき、本当の不良率は信頼度${cs} %でこの値を超えないといえる。</p>`;
+    v.innerHTML = `<div class="eyebrow">${t('不良率の上限（信頼度{0} %）', cs)}</div>
+      <div class="big">${t('{0}以下', num(pct(cp.upper1)))}</div>
+      <p class="note">${t('{0}個中{1}個が不良のとき、本当の不良率は信頼度{2} %でこの値を超えないといえる。', fmtInt(n), fmtInt(x), cs)}</p>`;
     const xMax = niceMax(Math.max(cp.upper2, cp.upper1) * 1.12);
     drawRanges($('e-range'), {
       rows: [
-        { label: `ここまでと言える上限（片側${cs} %）`, lo: 0, hi: cp.upper1, mid: null, color: cssVar('--ng'), hiText: pct(cp.upper1) },
-        { label: `本当の不良率がありそうな範囲（両側${cs} %）`, lo: cp.lower2, hi: cp.upper2, mid: cp.point, color: cssVar('--accent'), loText: pct(cp.lower2), hiText: pct(cp.upper2) }
+        { label: t('ここまでと言える上限（片側{0} %）', cs), lo: 0, hi: cp.upper1, mid: null, color: cssVar('--ng'), hiText: pct(cp.upper1) },
+        { label: t('本当の不良率がありそうな範囲（両側{0} %）', cs), lo: cp.lower2, hi: cp.upper2, mid: cp.point, color: cssVar('--accent'), loText: pct(cp.lower2), hiText: pct(cp.upper2) }
       ],
-      xMax, xFmt: v => sig3(v * 100), xTitle: '不良率 [%]'
+      xMax, xFmt: v => sig3(v * 100), xTitle: t('不良率 [%]')
     });
-    $('e-range-key').innerHTML = `<span style="--c:transparent">○ = 実測の不良率${pct(cp.point)}</span>`;
+    $('e-range-key').innerHTML = `<span style="--c:transparent">${t('○ = 実測の不良率{0}', pct(cp.point))}</span>`;
     if (N) {
       const D = S.lotUpperDefects(x, n, N, conf);
       lot.hidden = false;
-      lot.innerHTML = `<div class="viz-title"><span>ロット${fmtInt(N)}個の内訳</span><b>不良は最大${fmtInt(D)}個（${pct(D / N)}）</b></div>
-        ${lotBar([{ cls: 'samp', n, text: n / N >= 0.15 ? `検査済み${fmtInt(n)}` : '' }, { cls: 'rest', n: N - n, text: N - n > 0 ? `未検査${fmtInt(N - n)}` : '' }])}
+      lot.innerHTML = `<div class="viz-title"><span>${t('ロット{0}個の内訳', fmtInt(N))}</span><b>${t('不良は最大{0}個（{1}）', fmtInt(D), pct(D / N))}</b></div>
+        ${lotBar([{ cls: 'samp', n, text: n / N >= 0.15 ? t('検査済み{0}', fmtInt(n)) : '' }, { cls: 'rest', n: N - n, text: N - n > 0 ? t('未検査{0}', fmtInt(N - n)) : '' }])}
         <div class="tiles" style="margin-top:8px">
-          ${tile('検査で見つかった不良', `${num(fmtInt(x))} <small>個</small>`, 'var(--accent)')}
-          ${tile(`未検査の${fmtInt(N - n)}個に残りうる不良`, `${num(fmtInt(D - x))} <small>個以下</small>`, 'var(--ng)')}
-          ${tile('ロット全体の不良', `${num(fmtInt(D))} <small>個以下（${cs} %）</small>`, 'var(--ng)')}
+          ${tile(t('検査で見つかった不良'), `${num(fmtInt(x))} <small>${t('個')}</small>`, 'var(--accent)')}
+          ${tile(t('未検査の{0}個に残りうる不良', fmtInt(N - n)), `${num(fmtInt(D - x))} <small>${t('個以下')}</small>`, 'var(--ng)')}
+          ${tile(t('ロット全体の不良'), `${num(fmtInt(D))} <small>${t('個以下（{0} %）', cs)}</small>`, 'var(--ng)')}
         </div>
-        <div class="key"><span style="--c:var(--accent)">検査済み</span><span style="--c:var(--grid)">未検査</span></div>`;
+        <div class="key"><span style="--c:var(--accent)">${t('検査済み')}</span><span style="--c:var(--grid)">${t('未検査')}</span></div>`;
     } else lot.hidden = true;
   }
   let reqLast = null;
@@ -814,21 +824,21 @@
     if (N !== null && !(N >= 1)) return err('ロットサイズは1以上の整数で入力する');
     const cs = Math.round(conf * 100);
     const n = S.requiredSample(pu, x, conf, N);
-    const dist = N ? '超幾何分布' : '二項分布';
+    const dist = N ? distName.hypergeometric : distName.binomial;
     if (n === null) {
-      v.innerHTML = `<div class="eyebrow">条件を満たす検査数なし</div><div class="big">${N ? `ロット${fmtInt(N)}個を全数検査しても示せない` : '検査数が大きすぎる'}</div>
-        <p class="note">${N ? `ロットの不良が${fmtInt(Math.floor(pu * N + 1e-9))}個以下と言うには、許容する不良数を減らすか、不良率の上限を上げる。` : '不良率の上限を上げるか、許容する不良数を減らす。'}</p>`;
+      v.innerHTML = `<div class="eyebrow">${t('条件を満たす検査数なし')}</div><div class="big">${N ? t('ロット{0}個を全数検査しても示せない', fmtInt(N)) : t('検査数が大きすぎる')}</div>
+        <p class="note">${N ? t('ロットの不良が{0}個以下と言うには、許容する不良数を減らすか、不良率の上限を上げる。', fmtInt(Math.floor(pu * N + 1e-9))) : t('不良率の上限を上げるか、許容する不良数を減らす。')}</p>`;
       $('e-req-bars').innerHTML = ''; $('e-req-note').textContent = ''; lot.hidden = true; reqLast = null;
     } else {
       reqLast = { n, x };
       let calc = '';
       if (x === 0 && !N) {
         const raw = Math.log(1 - conf) / Math.log(1 - pu);
-        calc = `<p class="note">不良0個ならn = ln(1 − ${cs} %) ÷ ln(1 − ${pct(pu)}) = ${raw.toFixed(1)} → 切り上げて${fmtInt(n)}個。</p>`;
+        calc = `<p class="note">${t('不良0個ならn = ln(1 − {0} %) ÷ ln(1 − {1}) = {2} → 切り上げて{3}個。', cs, pct(pu), raw.toFixed(1), fmtInt(n))}</p>`;
       }
-      v.innerHTML = `<div class="eyebrow">必要な検査数（${dist}、信頼度${cs} %）</div>
-        <div class="big">${num(fmtInt(n))}個を検査する</div>
-        <div class="rules"><span class="chip ok"><span class="ic">✓</span>不良${num(x)}個以下 → ${pct(pu)}以下と言える</span><span class="chip ng"><span class="ic">✕</span>${num(x + 1)}個以上 → 言えない</span></div>
+      v.innerHTML = `<div class="eyebrow">${t('必要な検査数（{0}、信頼度{1} %）', dist, cs)}</div>
+        <div class="big">${t('{0}個を検査する', num(fmtInt(n)))}</div>
+        <div class="rules"><span class="chip ok"><span class="ic">✓</span>${t('不良{0}個以下 → {1}以下と言える', num(x), pct(pu))}</span><span class="chip ng"><span class="ic">✕</span>${t('{0}個以上 → 言えない', num(x + 1))}</span></div>
         ${calc}`;
       const kMax = Math.min(12, Math.max(5, x + 2));
       const bars = [];
@@ -837,22 +847,22 @@
         if (nk === null) break;
         bars.push({
           label: String(k), y: nk, color: k === x ? cssVar('--accent') : cssVar('--muted'),
-          tip: `<div>不良${k}個まで許容：<b class="num">${fmtInt(nk)}</b> 個</div>`
+          tip: `<div>${t('不良{0}個まで許容：{1} 個', k, `<b class="num">${fmtInt(nk)}</b>`)}</div>`
         });
       }
       const mx = Math.max(...bars.map(b => b.y));
       drawBars($('e-req-bars'), {
-        bars, yMax: niceMax(mx * 1.15), yFmt: y => fmtInt(Math.round(y)), xTitle: '許容する不良数x', yTitle: '必要な検査数 [個]',
+        bars, yMax: niceMax(mx * 1.15), yFmt: y => fmtInt(Math.round(y)), xTitle: t('許容する不良数x'), yTitle: t('必要な検査数 [個]'),
         showValues: () => true, valueFmt: y => fmtInt(y)
       });
-      $('e-req-note').textContent = `許容する不良数を増やすほど検査数は増えるが、たまたま不良が出ただけで「言えない」になる心配は減る。`;
+      $('e-req-note').textContent = t('許容する不良数を増やすほど検査数は増えるが、たまたま不良が出ただけで「言えない」になる心配は減る。');
       if (N) {
         const Dmax = Math.floor(pu * N + 1e-9);
         lot.hidden = false;
-        lot.innerHTML = `<div class="viz-title"><span>ロット${fmtInt(N)}個のうち検査する数</span><b>${pct(n / N)}</b></div>
-          ${lotBar([{ cls: 'samp', n, text: n / N >= 0.15 ? `検査${fmtInt(n)}` : '' }, { cls: 'rest', n: N - n, text: N - n > 0 ? `検査しない${fmtInt(N - n)}` : '' }])}
-          <p class="note" style="margin-top:8px">合格（不良${fmtInt(x)}個以下）なら、ロット全体の不良は${fmtInt(Dmax)}個以下（${pct(Dmax / N)}）と言える。</p>
-          <div class="key"><span style="--c:var(--accent)">検査</span><span style="--c:var(--grid)">検査しない</span></div>`;
+        lot.innerHTML = `<div class="viz-title"><span>${t('ロット{0}個のうち検査する数', fmtInt(N))}</span><b>${pct(n / N)}</b></div>
+          ${lotBar([{ cls: 'samp', n, text: n / N >= 0.15 ? t('検査{0}', fmtInt(n)) : '' }, { cls: 'rest', n: N - n, text: N - n > 0 ? t('検査しない{0}', fmtInt(N - n)) : '' }])}
+          <p class="note" style="margin-top:8px">${t('合格（不良{0}個以下）なら、ロット全体の不良は{1}個以下（{2}）と言える。', fmtInt(x), fmtInt(Dmax), pct(Dmax / N))}</p>
+          <div class="key"><span style="--c:var(--accent)">${t('検査')}</span><span style="--c:var(--grid)">${t('検査しない')}</span></div>`;
       } else lot.hidden = true;
     }
   }
@@ -896,12 +906,12 @@
 
   if (!embedded && 'serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').then(reg => {
+      navigator.serviceWorker.register(new URL('sw.js', BASE)).then(reg => {
         reg.addEventListener('updatefound', () => {
           const w = reg.installing;
           if (!w) return;
           w.addEventListener('statechange', () => {
-            if (w.state === 'installed' && navigator.serviceWorker.controller) toast('新しい版を取り込んだ。開き直すと反映される');
+            if (w.state === 'installed' && navigator.serviceWorker.controller) toast(t('新しい版を取り込んだ。開き直すと反映される'));
           });
         });
       }).catch(() => { });

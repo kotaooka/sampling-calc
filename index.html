@@ -6,6 +6,9 @@
 <title>抜取検査計算機｜OC曲線・AQL・合格確率・不良率の推定</title>
 <meta name="description" content="ロットの合格確率、AQL方式、OC曲線、抜取方式の逆設計、不良率の区間推定を計算する">
 <link rel="canonical" href="https://kotaooka.github.io/sampling-calc/">
+<link rel="alternate" hreflang="ja" href="https://kotaooka.github.io/sampling-calc/">
+<link rel="alternate" hreflang="en" href="https://kotaooka.github.io/sampling-calc/en/">
+<link rel="alternate" hreflang="x-default" href="https://kotaooka.github.io/sampling-calc/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="QC Workbench">
 <meta property="og:title" content="抜取検査計算機｜OC曲線・AQL・合格確率・不良率の推定">
@@ -16,6 +19,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="抜取検査計算機：合格確率、AQL表、OC曲線、逆設計、不良率の区間推定">
 <meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1d5c96" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#11161b" media="(prefers-color-scheme: dark)">
@@ -26,6 +30,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "WebApplication", "name": "抜取検査計算機", "description": "ロットの合格確率、AQL方式、OC曲線、抜取方式の逆設計、不良率の区間推定を計算する", "url": "https://kotaooka.github.io/sampling-calc/", "inLanguage": "ja", "applicationCategory": "BusinessApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"}}
+</script>
 <script>
   try { const t = localStorage.getItem("qc-workbench-theme") ?? localStorage.getItem("sampling-calc-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) { }
 </script>
@@ -94,7 +101,8 @@ header.top {
 .brand .home { font-size: .78rem; color: var(--muted); text-decoration: none; margin-right: -6px; }
 .brand .home:hover { color: var(--accent); text-decoration: underline; }
 .brand .crumb { font-size: .78rem; color: var(--muted); margin-right: -6px; }
-.brand .theme { margin-left: auto; }
+.brand .acts { margin-left: auto; display: flex; gap: 8px; }
+.brand .lang { text-decoration: none; }
 nav.tabs { display: flex; gap: 4px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
 nav.tabs::-webkit-scrollbar { display: none; }
 nav.tabs button {
@@ -184,6 +192,13 @@ table.t tr.hit td { background: var(--accent-weak); }
 .plan-row .sw { width: 14px; height: 4px; border-radius: 2px; margin-bottom: 18px; }
 .plan-row .field label { font-size: .72rem; }
 .plan-row input { padding: 7px 6px; font-size: .95rem; }
+/* 狭い画面では、英語版の「Delete」でも数値の欄が切れないように詰める */
+@media (max-width: 360px) {
+  .plan-row { gap: 5px; grid-template-columns: 10px minmax(0,1.3fr) minmax(0,1.15fr) minmax(0,.8fr) auto; }
+  .plan-row .sw { width: 10px; }
+  .plan-row input { padding: 7px 4px; }
+  .plan-row .btn.small { padding: 4px 6px; }
+}
 
 .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
   background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: var(--r); font-size: .85rem; z-index: 9; }
@@ -259,7 +274,7 @@ section.panel-explain { margin-top: 20px; }
     <div class="brand">
       <a class="home" href="https://kotaooka.github.io/qc-workbench/" title="QC Workbench（ツール一覧）へ戻る">QC Workbench</a><span class="crumb" aria-hidden="true">›</span><h1>抜取検査計算機</h1>
       <span class="std">計数値・一回抜取／AQL表はMIL-STD-105E準拠</span>
-      <button class="btn small theme" id="themeBtn" type="button" aria-label="表示テーマを切り替え">表示：自動</button>
+      <span class="acts"><a class="btn small lang" href="en/" hreflang="en" lang="en">English</a><button class="btn small theme" id="themeBtn" type="button" aria-label="表示テーマを切り替え">表示：自動</button></span>
     </div>
     <nav class="tabs" role="tablist" aria-label="計算の種類">
       <button role="tab" id="tab-lot" aria-controls="p-lot" data-tab="lot">合格率</button>
@@ -284,7 +299,7 @@ section.panel-explain { margin-top: 20px; }
     <div class="field">
       <span class="lbl" id="l-mode-lbl">ロット内の不良の入れ方</span>
       <div class="seg" role="group" aria-labelledby="l-mode-lbl" id="l-mode">
-        <button type="button" data-v="pct" aria-pressed="true">不良率 [%]</button>
+        <button type="button" data-v="pct" aria-pressed="true">不良率<span> [%]</span></button>
         <button type="button" data-v="cnt" aria-pressed="false">不良数 [個]</button>
       </div>
     </div>
@@ -771,12 +786,9 @@ AOQ = Pa × p                      （N を入力しないとき）
 </section>
 
 <section class="src" aria-label="AQL表の出典と計算の前提">
-  <p>AQL表の出典はMIL-STD-105E（1989-05-10）表I・表II-A/B/C、DTIC
-  <a href="https://apps.dtic.mil/sti/tr/pdf/ADA284013.pdf" target="_blank" rel="noopener">ADA284013</a>（Distribution Statement A）です。
-  現行のJIS Z 9015-1:2006（ISO 2859-1:1999）の表は著作権で保護されていて無断で転載できないため、表をそのまま公開できるMIL-STD-105Eを採用しています。
-  JIS Z 9015-1とは、ゆるい検査の方式と切替ルールが異なります。なみ・きつい検査の表を現行JISとして扱う場合は、JIS本文と照合してください。
-  AOQ・ATIは「不合格ロットを全数選別し、不良品を良品に置き換える」前提の値です。区間推定はClopper-Pearson法（正確法）です。
-  合格率タブは超幾何分布による厳密計算で、流出する不良は「不合格ロットは出荷しない」前提の値です。</p>
+  <p>AQL表の出典はMIL-STD-105E（1989-05-10）表I・表II-A/B/C、DTIC <a href="https://apps.dtic.mil/sti/tr/pdf/ADA284013.pdf" target="_blank" rel="noopener">ADA284013</a>（Distribution Statement A）です。</p>
+  <p>現行のJIS Z 9015-1:2006（ISO 2859-1:1999）の表は著作権で保護されていて無断で転載できないため、表をそのまま公開できるMIL-STD-105Eを採用しています。JIS Z 9015-1とは、ゆるい検査の方式と切替ルールが異なります。なみ・きつい検査の表を現行JISとして扱う場合は、JIS本文と照合してください。</p>
+  <p>AOQ・ATIは「不合格ロットを全数選別し、不良品を良品に置き換える」前提の値です。区間推定はClopper-Pearson法（正確法）です。合格率タブは超幾何分布による厳密計算で、流出する不良は「不合格ロットは出荷しない」前提の値です。</p>
 </section>
 <footer class="src">
   <a href="https://github.com/kotaooka/sampling-calc">GitHub</a> ・ MIT License<span class="support"> ・ <a href="https://buymeacoffee.com/kotaooka" target="_blank" rel="noopener"><span aria-hidden="true">☕</span> 開発を応援する（Buy Me a Coffee）</a></span>
@@ -786,12 +798,13 @@ AOQ = Pa × p                      （N を入力しないとき）
 <div class="toast" id="toast" hidden></div>
 <textarea id="clip" style="position:fixed;left:-9999px;top:0" aria-hidden="true" tabindex="-1"></textarea>
 
+<script src="js/i18n.js"></script>
 <script src="js/aql-table.js"></script>
 <script src="js/stats.js"></script>
 <script src="js/app.js"></script>
 <script>
 (() => {
-  const THEMES = ['auto', 'light', 'dark'], LABEL = { auto: '表示：自動', light: '表示：ライト', dark: '表示：ダーク' };
+  const t = I18N.t, THEMES = ['auto', 'light', 'dark'], LABEL = { auto: t('表示：自動'), light: t('表示：ライト'), dark: t('表示：ダーク') };
   const btn = document.getElementById('themeBtn');
   const THEME_KEY = 'qc-workbench-theme', OLD_THEME_KEY = 'sampling-calc-theme';
   const readTheme = () => {

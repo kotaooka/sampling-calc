@@ -43,15 +43,15 @@ def route_fonts(page):
 # ---- ここまで共通 ----
 
 
-def open_page(browser, **ctx):
+def open_page(browser, path="index.html", **ctx):
     c = browser.new_context(service_workers="block", **ctx)
     p = c.new_page()
     route_fonts(p)
-    p.goto(URL)
+    p.goto(URL.replace("index.html", path))
     p.wait_for_load_state("networkidle")
-    ok = p.evaluate("""async () => { await document.fonts.ready;
-        return [document.fonts.check("15px 'BIZ UDPGothic'", "合格率"),
-                document.fonts.check("500 15px 'IBM Plex Mono'", "96.1")]; }""")
+    ok = p.evaluate("""async (s) => { await document.fonts.ready;
+        return [document.fonts.check("15px 'BIZ UDPGothic'", s),
+                document.fonts.check("500 15px 'IBM Plex Mono'", "96.1")]; }""", "Acceptance" if path.startswith("en/") else "合格率")
     assert all(ok), f"フォント未読込: {ok}"
     return c, p
 
@@ -66,22 +66,23 @@ with sync_playwright() as pw:
     b = pw.chromium.launch()
     OUT.mkdir(parents=True, exist_ok=True)
 
-    c, p = open_page(b, viewport={"width": 1008, "height": 800}, color_scheme="light")
-    for tab in ["lot", "aql", "oc", "design", "est"]:
-        show_tab(p, tab)
-        p.evaluate("window.scrollTo(0,0)")
-        p.screenshot(path=str(OUT / f"{tab}.png"), full_page=True)
-    c.close()
+    # 日本語版（index.html）と英語版（en/index.html、ファイル名の頭に en-）
+    for path, pre in [("index.html", ""), ("en/index.html", "en-")]:
+        c, p = open_page(b, path, viewport={"width": 1008, "height": 800}, color_scheme="light")
+        for tab in ["lot", "aql", "oc", "design", "est"]:
+            show_tab(p, tab)
+            p.evaluate("window.scrollTo(0,0)")
+            p.screenshot(path=str(OUT / f"{pre}{tab}.png"), full_page=True)
+        c.close()
 
-    c, p = open_page(b, viewport={"width": 390, "height": 844}, device_scale_factor=2,
-                     is_mobile=True, has_touch=True, color_scheme="dark")
-    show_tab(p, "lot")
-    p.evaluate("""() => { const h = document.querySelector('header.top').getBoundingClientRect().height;
-        const el = [...document.querySelectorAll('#p-lot *')].filter(e => e.offsetParent && e.children.length === 0 && e.textContent.trim() === 'このロットが合格する確率')[0];
-        const card = el.closest('.card') || el.parentElement;
-        window.scrollTo(0, card.getBoundingClientRect().top + window.scrollY - h - 12); }""")
-    p.wait_for_timeout(300)
-    p.screenshot(path=str(OUT / "mobile.png"))
-    c.close()
+        c, p = open_page(b, path, viewport={"width": 390, "height": 844}, device_scale_factor=2,
+                         is_mobile=True, has_touch=True, color_scheme="dark")
+        show_tab(p, "lot")
+        p.evaluate("""() => { const h = document.querySelector('header.top').getBoundingClientRect().height;
+            const card = document.getElementById('l-verdict');
+            window.scrollTo(0, card.getBoundingClientRect().top + window.scrollY - h - 12); }""")
+        p.wait_for_timeout(300)
+        p.screenshot(path=str(OUT / f"{pre}mobile.png"))
+        c.close()
     b.close()
 print("docs/screenshots/*.png を書き出した")

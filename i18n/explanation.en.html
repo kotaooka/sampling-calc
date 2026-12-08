@@ -1,0 +1,255 @@
+<h1>How the calculations work</h1>
+<p>This page shows which formulas each tab uses and what it computes. The tool covers <strong>single sampling plans for inspection by attributes</strong>. You take a sample of n items from a lot. If the sample contains c or fewer nonconforming items (or nonconformities), the lot is accepted. If it contains more, the lot is rejected.</p>
+<h2>Symbols</h2>
+<table>
+<thead>
+<tr>
+<th>Symbol</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>N</td>
+<td>Lot size (number of items in the lot)</td>
+</tr>
+<tr>
+<td>n</td>
+<td>Sample size</td>
+</tr>
+<tr>
+<td>c (Ac)</td>
+<td>Acceptance number. The lot is accepted if the sample contains c or fewer nonconforming items</td>
+</tr>
+<tr>
+<td>Re</td>
+<td>Rejection number. The lot is rejected if the sample contains Re or more (in single sampling on normal inspection, Re = c + 1)</td>
+</tr>
+<tr>
+<td>D</td>
+<td>Number of nonconforming items in the lot</td>
+</tr>
+<tr>
+<td>p</td>
+<td>Fraction nonconforming of the lot (= D / N). When counting nonconformities, the number of nonconformities per item</td>
+</tr>
+<tr>
+<td>X</td>
+<td>Number of nonconforming items in the sample of n (a random variable)</td>
+</tr>
+<tr>
+<td>Pa</td>
+<td>Probability of acceptance = P(X ≤ c)</td>
+</tr>
+<tr>
+<td>α</td>
+<td>Producer's risk: the probability of rejecting a lot of good quality</td>
+</tr>
+<tr>
+<td>β</td>
+<td>Consumer's risk: the probability of accepting a lot of poor quality</td>
+</tr>
+</tbody>
+</table>
+<h2>Distribution of the number of nonconforming items in the sample</h2>
+<p>Every sampling calculation starts from how likely X is to take each value. The tool uses one of three distributions, depending on the lot and the sample.</p>
+<h3>Hypergeometric distribution (exact, takes the lot size into account)</h3>
+<p>The probability that a sample of n items drawn without replacement from a lot of N items containing D nonconforming items contains exactly d nonconforming items:</p>
+<pre><code>P(X = d) = C(D, d) × C(N − D, n − d) / C(N, n)
+</code></pre>
+<p>C(a, b) is the number of ways to choose b items from a. The numerator counts the ways to choose d of the D nonconforming items and n − d of the N − D conforming items. The denominator counts the ways to choose n items from N.</p>
+<h3>Binomial distribution (approximation for large lots)</h3>
+<p>When the lot is much larger than the sample, taking one item out barely changes the fraction nonconforming of the rest. Each item can then be treated as nonconforming independently with probability p.</p>
+<pre><code>P(X = d) = C(n, d) × p^d × (1 − p)^(n − d)
+</code></pre>
+<p>This formula is also used when the lot size is unknown, or when product comes from a continuing process so that items of the same quality continue beyond the lot.</p>
+<h3>Poisson distribution (counting nonconformities)</h3>
+<p>When one item can have several nonconformities (scratches, defective solder joints, and so on), quality is expressed as nonconformities per 100 items. If p is the number of nonconformities per item, the number of nonconformities in n items follows a Poisson distribution with mean λ = n × p.</p>
+<pre><code>P(X = d) = e^(−λ) × λ^d / d!
+</code></pre>
+<h3>Probability of acceptance and automatic choice of distribution</h3>
+<p>For every distribution, the probability of acceptance is the sum of the probabilities of c or fewer.</p>
+<pre><code>Pa = P(X = 0) + P(X = 1) + … + P(X = c)
+</code></pre>
+<p>With "Auto" on the OC curves tab, the hypergeometric distribution is used when a lot size N is entered and n / N is greater than 0.1. Otherwise the binomial distribution is used. On the AQL plan tab, an AQL greater than 10 is treated as nonconformities per 100 items and the Poisson distribution is used.</p>
+<p><strong>Example of the binomial approximation</strong>: For N = 1000, 1 % nonconforming (D = 10), n = 80 and c = 2, the probability of acceptance is 96.08 % with the hypergeometric distribution and 95.34 % with the binomial distribution (n / N = 0.08). The smaller the lot, the more the sample lowers the fraction nonconforming of what remains, so the hypergeometric distribution gives a higher probability of acceptance.</p>
+<h2>Acceptance tab</h2>
+<p>The number of nonconforming items in the lot, D, is treated as known, and the calculation uses the <strong>hypergeometric distribution exactly</strong>. When you enter a percent nonconforming, D = percent nonconforming × N is rounded to an integer.</p>
+<table>
+<thead>
+<tr>
+<th>Output</th>
+<th>Formula</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Probability that the lot is accepted</td>
+<td>Pa = Σ(d = 0 to c) P(X = d)</td>
+</tr>
+<tr>
+<td>Number of nonconforming items in the sample (chart)</td>
+<td>P(X = d). c or fewer is accept, c + 1 or more is reject</td>
+</tr>
+<tr>
+<td>Mean number of nonconforming items</td>
+<td>n × D / N</td>
+</tr>
+<tr>
+<td>Probability of finding at least one nonconforming item</td>
+<td>1 − P(X = 0)</td>
+</tr>
+<tr>
+<td>Nonconforming items left in an accepted lot (mean per lot)</td>
+<td>Σ(d = 0 to c) (D − d) × P(X = d) ÷ Pa</td>
+</tr>
+<tr>
+<td>Nonconforming items shipped in 100 lots (total)</td>
+<td>100 × Σ(d = 0 to c) (D − d) × P(X = d)</td>
+</tr>
+</tbody>
+</table>
+<p>The nonconforming items shipped assume that rejected lots are not shipped. In an accepted lot, the d nonconforming items found in the sample are removed and the remaining D − d are shipped as they are.</p>
+<p><strong>Example (default inputs)</strong>: N = 1000, 1 % nonconforming (D = 10), n = 80, c = 2</p>
+<ul>
+<li>Probability of acceptance Pa = 96.08 %</li>
+<li>Probability of finding at least one nonconforming item = 56.73 % (in a little over 40 % of lots, the sample contains no nonconforming items at all)</li>
+<li>An accepted lot still contains 9.30 nonconforming items on average, and 893 nonconforming items are shipped in 100 lots</li>
+</ul>
+<p>The numbers show that acceptance sampling decides whether to accept a lot. It does not remove nonconforming items.</p>
+<h2>AQL plan tab</h2>
+<p>The tool reads a single sampling plan (n, Ac, Re) from the MIL-STD-105E tables.</p>
+<ol>
+<li><strong>Table I</strong>: From the lot size N and the inspection level (usually II), find the sample size code letter (A to R)</li>
+<li><strong>Tables II-A/B/C</strong> (normal, tightened and reduced inspection): Read n, Ac and Re from the cell where the row of the code letter meets the column of the AQL</li>
+<li>If the cell has an arrow, use the first plan (code letter) in the direction of the arrow, and take n from that row as well. The screen shows this as "Arrow → letter ○"</li>
+<li>If the sample size in the table is equal to or larger than the lot size, use 100 % inspection</li>
+</ol>
+<p>On reduced inspection, some plans have a gap between Ac and Re (for example Ac = 1, Re = 3). When the number of nonconforming items is above Ac and below Re, MIL-STD-105E accepts the lot and reinstates normal inspection from the next lot. The tool does not apply the switching rules between normal, tightened and reduced inspection (such as how many consecutive lots must be accepted).</p>
+<p>The OC curve and the following values on the screen are computed from the plan (n, c) with the distributions above.</p>
+<ul>
+<li><strong>Probability that a lot exactly at the AQL is accepted</strong>: Pa(p = AQL)</li>
+<li>The percent nonconforming at which the probability of acceptance is 95 %, 50 % and 10 % (the same as "Range of quality the plan can tell apart" below)</li>
+</ul>
+<p>The AQL is the quality level at which most lots are accepted. It does not guarantee the quality of an individual lot. Lots worse than the AQL are also accepted with some probability.</p>
+<h2>OC curves tab</h2>
+<h3>OC curve</h3>
+<p>The operating characteristic (OC) curve plots the fraction nonconforming of the lot p on the horizontal axis and the probability of acceptance Pa(p) on the vertical axis. The tool varies p in small steps from 0 and computes Pa with the formulas above. The hypergeometric distribution needs an integer number of nonconforming items p × N, so values between integers are joined by straight lines (linear interpolation).</p>
+<h3>AOQ (average outgoing quality) and AOQL</h3>
+<p>AOQ is the average fraction nonconforming of shipped product when rejected lots are 100 % screened and nonconforming items found are replaced with conforming ones (rectifying inspection).</p>
+<pre><code>AOQ = Pa × p × (N − n) / N       (when N is entered)
+AOQ = Pa × p                      (when N is not entered)
+</code></pre>
+<ul>
+<li>Accepted lot: the n sampled items have been inspected and nonconforming items removed, and the remaining N − n items contain nonconforming items at the rate p</li>
+<li>Rejected lot: all items are screened, so no nonconforming items remain</li>
+<li>AOQ is small both when quality is good (small p) and when it is poor (most lots are screened), with a maximum in between. That maximum is the <strong>AOQL</strong> (average outgoing quality limit): whatever the incoming quality, the average outgoing quality is no worse than this. The tool finds it by searching finely around the highest point of the curve</li>
+</ul>
+<p><strong>Example</strong>: For N = 1000, n = 80, c = 2 (hypergeometric), the AOQL is 1.57 % (at a lot fraction nonconforming of 2.74 %).</p>
+<h3>ATI (average total inspection)</h3>
+<p>Under the same rectifying assumption, ATI is the average number of items inspected per lot.</p>
+<pre><code>ATI = n + (1 − Pa) × (N − n)
+</code></pre>
+<p>An accepted lot needs only n items inspected and a rejected lot needs all N, so this is the expected value.</p>
+<h3>Range of quality the plan can tell apart</h3>
+<p>The tool finds the percent nonconforming at which the probability of acceptance is exactly 95 %, 50 % and 10 % by bisection (Pa always decreases as p increases, so the search range can be halved at each step).</p>
+<ul>
+<li>Percent nonconforming at 95 %: better lots are accepted with a probability of 95 % or more (corresponds to producer's risk α = 5 %)</li>
+<li>Percent nonconforming at 50 %: the quality at which accept and reject are equally likely</li>
+<li>Percent nonconforming at 10 %: worse lots are accepted with a probability of 10 % or less (corresponds to consumer's risk β = 10 %; often called the LQ (limiting quality) or LTPD)</li>
+</ul>
+<p>The narrower the gap between 95 % and 10 %, the more clearly the plan separates good lots from poor lots.</p>
+<h2>Plan design tab</h2>
+<p>The tool searches for the plan (n, c) with the smallest sample size n that accepts lots of quality p₁ with a probability of at least 1 − α and accepts lots of quality p₂ with a probability of at most β.</p>
+<pre><code>Pa(p₁) ≥ 1 − α    and    Pa(p₂) ≤ β
+</code></pre>
+<p>The search works as follows.</p>
+<ol>
+<li>Try c = 0, 1, 2, … in order</li>
+<li>For each c, find the smallest n with Pa(p₂) ≤ β by bisection (Pa(p₂) always decreases as n increases)</li>
+<li>If that n also satisfies Pa(p₁) ≥ 1 − α, that is the answer. If not, increase c by 1</li>
+</ol>
+<p>Since a larger c needs a larger n, the first c that meets the conditions gives the smallest n. If you enter the lot size N, the hypergeometric distribution is used. Otherwise the binomial distribution is used.</p>
+<p><strong>Example (default inputs)</strong>: p₁ = 1 %, α = 5 %, p₂ = 5 %, β = 10 % (binomial)</p>
+<table>
+<thead>
+<tr>
+<th>c</th>
+<th>Smallest n with Pa(p₂) ≤ 10 %</th>
+<th>Pa(p₁) at that n</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>45</td>
+<td>63.6 %</td>
+<td>Producer's risk too large</td>
+</tr>
+<tr>
+<td>1</td>
+<td>77</td>
+<td>82.0 %</td>
+<td>Same</td>
+</tr>
+<tr>
+<td>2</td>
+<td>105</td>
+<td>91.1 %</td>
+<td>Same</td>
+</tr>
+<tr>
+<td>3</td>
+<td>132</td>
+<td>95.6 %</td>
+<td>Met → <strong>n = 132, c = 3</strong></td>
+</tr>
+</tbody>
+</table>
+<h3>Comparison with the c = 0 plan</h3>
+<p>For a c = 0 plan (reject the lot if even one nonconforming item is found), the binomial distribution gives Pa = (1 − p)^n, so the required n can be computed directly.</p>
+<pre><code>n = log(β) / log(1 − p₂), rounded up
+</code></pre>
+<p>For p₂ = 5 % and β = 10 %, log(0.1) / log(0.95) = 44.9 → n = 45. The sample is smaller, but even a good lot at p₁ = 1 % is accepted with a probability of only 63.6 %, so more than one lot in three is rejected.</p>
+<h2>Estimation tab</h2>
+<p>When x nonconforming items are found in n inspected items, the tool estimates the range in which the fraction nonconforming of the lot (or process) lies. It uses the <strong>Clopper-Pearson method (exact method)</strong>, based on the binomial distribution. Because it uses no approximation, the confidence level is not undershot even when x = 0 or n is small.</p>
+<p>With confidence level 1 − a (a = 0.05 for 95 %):</p>
+<pre><code>Two-sided lower limit = B⁻¹(a/2;  x,  n − x + 1)          (0 when x = 0)
+Two-sided upper limit = B⁻¹(1 − a/2;  x + 1,  n − x)       (1 when x = n)
+One-sided upper limit = B⁻¹(1 − a;  x + 1,  n − x)
+</code></pre>
+<p>B⁻¹(q; a, b) is the quantile of the beta distribution (the value at which the cumulative probability is q). The two-sided interval says the fraction nonconforming lies in this range. The one-sided upper limit says the fraction nonconforming is no worse than this. For quality assurance, the one-sided upper limit is the usual choice.</p>
+<h3>When no nonconforming items are found</h3>
+<p>For x = 0, the one-sided upper limit simplifies to:</p>
+<pre><code>One-sided upper limit = 1 − (1 − confidence level)^(1/n)
+</code></pre>
+<p>For n = 300 and 95 % confidence, 1 − 0.05^(1/300) = 0.994 %. At 95 %, this is close to 3 / n (1 % in this example), which is known as the rule of three. From "300 inspected, 0 nonconforming" you can conclude that the fraction nonconforming is below 1 %, but not that there are no nonconforming items.</p>
+<h3>Upper limit on the number of nonconforming items in the lot</h3>
+<p>If you enter the lot size N, the tool uses the hypergeometric distribution to find an upper limit on the number of nonconforming items in the whole lot.</p>
+<pre><code>largest D with P(X ≤ x | D) ≥ 1 − confidence level
+</code></pre>
+<p>If the lot contained D nonconforming items and the probability of finding x or fewer in the sample were less than 1 − confidence level, a lot with that many nonconforming items is very unlikely. For example, if 300 of N = 2000 items are inspected and none is nonconforming, the lot contains 18 or fewer nonconforming items at 95 % confidence.</p>
+<h3>Required sample size (reverse calculation)</h3>
+<p>When you switch to "Sample size", the tool reverses the estimate above and finds the smallest n such that <strong>if x or fewer nonconforming items are found in n inspected items, the fraction nonconforming can be shown to be p_u or less</strong>.</p>
+<pre><code>one-sided upper limit ≤ p_u   ⇔   smallest n with P(X ≤ x | n, p_u) ≤ 1 − confidence level
+</code></pre>
+<p>P(X ≤ x | n, p_u) is the binomial cumulative probability. It decreases as n increases, so the smallest n is found by bisection.</p>
+<p>When no nonconforming items are allowed (x = 0), solving the formula gives:</p>
+<pre><code>n = ln(1 − confidence level) / ln(1 − p_u)    (rounded up)
+</code></pre>
+<p>This is the same formula as the success-run (zero-failure test) formula in reliability engineering, with reliability R = 1 − p_u and confidence C = confidence level. Example: for p_u = 1 % and 95 % confidence, ln 0.05 / ln 0.99 = 298.1 → <strong>299 items</strong>. Allowing one nonconforming item requires 473.</p>
+<p>If you enter the lot size N, the tool uses the hypergeometric distribution and finds the smallest n that shows the lot contains floor(p_u × N) or fewer nonconforming items (the reverse of "Upper limit on the number of nonconforming items in the lot" above). Example: for N = 1000, p_u = 1 %, 95 % confidence and x = 0, the result is 238 items, which shows the lot contains 10 or fewer nonconforming items.</p>
+<p>Allowing more nonconforming items increases the sample size. In return, when the process is much better than p_u, a single chance nonconforming item is less likely to make the result "cannot be shown".</p>
+<h2>Numerical methods</h2>
+<ul>
+<li>Combinations and probabilities can become extremely large or small, so everything is computed with logarithms. log C(a, b) uses the log-gamma function (Lanczos approximation), and probabilities are summed in a way that avoids exponent overflow (log-sum-exp). This works even for n in the tens of thousands</li>
+<li>The cumulative beta distribution (regularized incomplete beta function) is computed by continued fraction expansion, and quantiles are found by bisection</li>
+<li>The results are checked by tests against values computed with scipy</li>
+</ul>
+<h2>About the standards</h2>
+<ul>
+<li>The AQL tables are Tables I and II-A/B/C of MIL-STD-105E (1989-05-10) (DTIC ADA284013, unlimited distribution)</li>
+<li>The tables of the current JIS Z 9015-1:2006 (ISO 2859-1:1999) are copyrighted and cannot be reproduced without permission. Because this tool publishes its source code and tables, it uses MIL-STD-105E, whose tables can be reproduced as they are</li>
+<li>The reduced inspection plans and the switching rules differ from JIS Z 9015-1 (ISO 2859-1). If you use the normal and tightened inspection tables as those of the current ISO 2859-1, check them against the text of the standard</li>
+</ul>
