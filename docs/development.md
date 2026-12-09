@@ -33,6 +33,7 @@ docs/explanation.en.md  英語版の「How it works」タブの原稿
 tools/make-en.js      英語版（en/index.html・en/manifest.webmanifest・js/i18n-en.js）を作る
 tools/i18n-scan.js    JS の文字列を調べる（訳の漏れ・テンプレート文字列に直接書いた日本語）
 tools/check-en.js     英語版の画面の確認（Playwright）
+tools/check-cls.js    開いた直後の画面のずれ（CLS）の確認（Playwright）
 ```
 
 ## 更新して公開するとき
@@ -52,6 +53,12 @@ tools/check-en.js     英語版の画面の確認（Playwright）
 - 用語は ISO 2859-1・MIL-STD-105E の英語に合わせる（inspection level、sample size code letter、normal / tightened / reduced inspection、acceptance number Ac、rejection number Re、nonconforming、nonconformities per 100 items、OC curve、AOQ・AOQL・ATI、producer's risk α・consumer's risk β）
 - `node tests/test.js` が、訳の漏れ・使っていない訳・生成したファイルの食い違い・英語版に残った日本語・`{0}` の不一致を確かめる
 - 画面の動作は `node tools/check-en.js`（Playwright。`npm i playwright` のうえ、または `NODE_PATH` で Playwright の入った node_modules を指す）で確かめる。日本語版と英語版に同じ条件を入れて数値が一致すること、全部のタブ・AQL の選択肢・不正な入力・ボタン・グラフのツールチップのあとで英語版に日本語が残らないこと、言語のリンク
+
+## 開いた直後の画面のずれ（CLS）
+
+- 「合格率」タブの結果（判定・ロットの中身・分布の見出しと凡例・100回流した場合）は、既定の入力（N=1000、不良率1 %、n=80、c=2）での中身を index.html に書いてあり、スクリプトが同じ形で置き換える。既定の入力や計算・文言を変えたら index.html の中身も合わせる（英語は `i18n/en.json` に訳を足す）
+- グラフの入れ物（`.chart-wrap`）は、スクリプトが動くまで（`<html>` に `ready` が付くまで）グラフと同じ高さを取っておく（index.html の CSS）。グラフの大きさ（js/app.js の `drawChart`・`drawBars` の W・H）を変えたら、この高さも合わせる
+- `node tools/check-cls.js`（Playwright）で、スクリプトを 400 ms 遅らせて配り、日英 × 390・1280px の CLS が 0.02 以下であることと、HTML に書いた中身がスクリプトの結果と同じであることを確かめる
 
 ## テスト
 

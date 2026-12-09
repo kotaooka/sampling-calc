@@ -30,7 +30,7 @@
   "合格とする不良数の上限c [個]": "Acceptance number c",
   "抜き取った中の不良がc個以下ならロット合格": "The lot is accepted if the sample contains c or fewer nonconforming items",
   "AQL方式のn・cを使う": "Use n and c from the AQL plan",
-  "抜き取った中に入る不良の数": "Nonconforming items in the sample",
+  "抜き取った80個に入る不良の数": "Nonconforming items in a sample of 80",
   "このロットを100回流した場合": "If this lot were submitted 100 times",
   "合格ロット": "Accepted lots",
   "不合格ロット": "Rejected lots",
@@ -257,5 +257,18 @@
   "合格（不良{0}個以下）なら、ロット全体の不良は{1}個以下（{2}）と言える。": "If the lot passes ({0} or fewer nonconforming), the whole lot is shown to contain {1} or fewer nonconforming items ({2}).",
   "検査": "Inspect",
   "検査しない": "Not inspected",
-  "新しい版を取り込んだ。開き直すと反映される": "A new version has been downloaded. Reopen the page to use it."
+  "新しい版を取り込んだ。開き直すと反映される": "A new version has been downloaded. Reopen the page to use it.",
+  "ロット内の不良10個": "10 nonconforming items in the lot",
+  "合格 96.1 %、不合格 3.9 %": "Accept 96.1 %, Reject 3.9 %",
+  "合格 96.1 %": "Accept 96.1 %",
+  "不合格 3.9 %": "Reject 3.9 %",
+  "不良10個を含む1,000個のロットから80個を抜き取り、不良が2個以下なら合格とする場合。": "A lot of 1000 items containing 10 nonconforming items, a sample of 80, accepted if the sample has 2 or fewer nonconforming items.",
+  "ロット1,000個の中身": "Contents of the lot of 1000",
+  "不良10個（1 %）": "10 nonconforming (1 %)",
+  "良品990": "990 conforming",
+  "80個（8 %）": "80 items (8 %)",
+  "検査しない920": "Not inspected 920",
+  "合格になる（2個以下）": "Accept (2 or fewer)",
+  "不合格になる（3個以上）": "Reject (3 or more)",
+  "平均0.8個": "Mean 0.8"
 }

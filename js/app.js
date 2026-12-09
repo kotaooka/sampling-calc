@@ -920,4 +920,5 @@
   loadUrl();
   fillInputs();
   setTab(state.tab);
+  document.documentElement.classList.add('ready');
 })();
