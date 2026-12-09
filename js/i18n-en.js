@@ -238,7 +238,7 @@ window.I18N_EN = {
   "表示：ライト": "Theme: Light",
   "表示：自動": "Theme: Auto",
   "見分けられる品質の範囲": "Range of quality the plan can tell apart",
-  "解説": "How it works",
+  "解説": "Guide",
   "計数値・一回抜取／AQL表はMIL-STD-105E準拠": "Attributes, single sampling / AQL tables per MIL-STD-105E",
   "計算の種類": "Calculation type",
   "許容する不良数x": "Allowed x",

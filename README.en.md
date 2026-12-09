@@ -105,7 +105,7 @@ When a new version is published, it is downloaded the next time you open the pag
 
 ## Calculation definitions
 
-The formulas and the standards and sources they come from are on the "How it works" tab (source: [docs/explanation.en.md](docs/explanation.en.md)).
+The formulas and the standards and sources they come from are on the "Guide" tab (source: [docs/explanation.en.md](docs/explanation.en.md)).
 
 ## Notes on use
 
