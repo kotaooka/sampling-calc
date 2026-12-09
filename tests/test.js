@@ -36,6 +36,13 @@ const visible = html => html.replace(/<!--[\s\S]*?-->|<style[\s\S]*?<\/style>|<s
 test('英語版：index.html の文に全部訳がある', () => assert.deepStrictEqual(built.missing, []));
 test('英語版：en/index.html が作り直されている', () => assert.strictEqual(onDisk('en/index.html'), built.html));
 test('英語版：js/i18n-en.js が作り直されている', () => assert.strictEqual(onDisk('js/i18n-en.js'), built.js));
+test('英語版：en/manifest.webmanifest が作り直されていて、英語で英語版を開く', () => {
+  assert.strictEqual(onDisk('en/manifest.webmanifest'), built.manifest);
+  const m = JSON.parse(built.manifest);
+  assert.strictEqual(m.lang, 'en');
+  assert.ok(!EN.JA.test(m.name + m.short_name + m.description));
+  assert.ok(built.html.includes('<link rel="manifest" href="manifest.webmanifest">'));
+});
 test('英語版：解説が英語の原稿（docs/explanation.en.md）から埋め込まれている', () => {
   assert.ok(built.html.includes('<!--EXPLAIN-START-->\n<h1>How the calculations work</h1>'));
 });
