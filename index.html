@@ -162,6 +162,13 @@ dl.kv dd small { font-size: .78rem; color: var(--ink2); }
 .chart-head h2 { font-size: .95rem; margin: 0; }
 .chart-wrap { position: relative; }
 .chart-wrap svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+html:not(.ready) .chart-wrap { container-type: inline-size; }
+html:not(.ready) .chart-wrap:empty::before { content: ""; display: block; height: min(250px, 78.125cqw); }
+html:not(.ready) #l-dist:empty::before { height: min(230px, 71.875cqw); }
+@container (min-width: 500px) {
+  html:not(.ready) .chart-wrap:empty::before { height: max(300px, 41.667cqw); }
+  html:not(.ready) #l-dist:empty::before { height: max(270px, 37.5cqw); }
+}
 .tip {
   position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line);
   border-radius: var(--r); padding: 6px 9px; font-size: .78rem; box-shadow: 0 2px 10px rgba(0,0,0,.12);
@@ -278,12 +285,12 @@ section.panel-explain { margin-top: 20px; }
       <span class="acts"><a class="btn small lang" href="en/" hreflang="en" lang="en">English</a><button class="btn small theme" id="themeBtn" type="button" aria-label="表示テーマを切り替え">表示：自動</button></span>
     </div>
     <nav class="tabs" role="tablist" aria-label="計算の種類">
-      <button role="tab" id="tab-lot" aria-controls="p-lot" data-tab="lot">合格率</button>
-      <button role="tab" id="tab-aql" aria-controls="p-aql" data-tab="aql">AQL方式</button>
-      <button role="tab" id="tab-oc" aria-controls="p-oc" data-tab="oc">OC曲線・比較</button>
-      <button role="tab" id="tab-design" aria-controls="p-design" data-tab="design">逆設計</button>
-      <button role="tab" id="tab-est" aria-controls="p-est" data-tab="est">不良率推定</button>
-      <button role="tab" id="tab-explain" aria-controls="p-explain" data-tab="explain">解説</button>
+      <button role="tab" id="tab-lot" aria-controls="p-lot" data-tab="lot" aria-selected="true">合格率</button>
+      <button role="tab" id="tab-aql" aria-controls="p-aql" data-tab="aql" aria-selected="false">AQL方式</button>
+      <button role="tab" id="tab-oc" aria-controls="p-oc" data-tab="oc" aria-selected="false">OC曲線・比較</button>
+      <button role="tab" id="tab-design" aria-controls="p-design" data-tab="design" aria-selected="false">逆設計</button>
+      <button role="tab" id="tab-est" aria-controls="p-est" data-tab="est" aria-selected="false">不良率推定</button>
+      <button role="tab" id="tab-explain" aria-controls="p-explain" data-tab="explain" aria-selected="false">解説</button>
     </nav>
   </div>
 </header>
@@ -312,7 +319,7 @@ section.panel-explain { margin-top: 20px; }
       <label for="l-D">ロット内の不良数 [個]</label>
       <input type="number" id="l-D" min="0" step="1" value="10" inputmode="numeric">
     </div>
-    <span class="hint" id="l-D-hint" style="margin-top:-8px"></span>
+    <span class="hint" id="l-D-hint" style="margin-top:-8px">ロット内の不良10個</span>
     <div class="field">
       <label for="l-n">抜き取り数n [個]</label>
       <input type="number" id="l-n" min="1" step="1" value="80" inputmode="numeric">
@@ -325,18 +332,27 @@ section.panel-explain { margin-top: 20px; }
     <div class="btnrow"><button class="btn small" id="l-from-aql" type="button">AQL方式のn・cを使う</button></div>
   </div>
   <div class="results">
-    <div class="box verdict" id="l-verdict"></div>
-    <div class="box viz" id="l-lot"></div>
+    <div class="box verdict" id="l-verdict"><div class="eyebrow">このロットが合格する確率</div>
+      <div class="big"><span class="num">96.1 %</span></div>
+      <div class="split" role="img" aria-label="合格 96.1 %、不合格 3.9 %"><div class="ok" style="width:96.08%">合格 96.1 %</div><div class="ng" style="width:3.92%"></div></div>
+      <div class="gauge-scale"><span>合格 96.1 %</span><span>不合格 3.9 %</span></div>
+      <p class="note">不良10個を含む1,000個のロットから80個を抜き取り、不良が2個以下なら合格とする場合。</p></div>
+    <div class="box viz" id="l-lot">
+      <div class="viz-title"><span>ロット1,000個の中身</span><b>不良10個（1 %）</b></div>
+      <div class="lotbar"><div class="bad" style="flex:10 1 0"></div><div class="good" style="flex:990 1 0">良品990</div></div>
+      <div class="viz-title" style="margin-top:8px"><span>検査する範囲</span><b>80個（8 %）</b></div>
+      <div class="lotbar"><div class="samp" style="flex:80 1 0"></div><div class="rest" style="flex:920 1 0">検査しない920</div></div>
+      <div class="key"><span style="--c:var(--ng)">不良</span><span style="--c:var(--accent)">抜き取って検査</span><span style="--c:var(--grid)">良品・検査しない</span></div></div>
     <div class="box">
-      <div class="chart-head"><h2 id="l-dist-title">抜き取った中に入る不良の数</h2></div>
+      <div class="chart-head"><h2 id="l-dist-title">抜き取った80個に入る不良の数</h2></div>
       <div class="chart-wrap" id="l-dist"></div>
-      <div class="key" id="l-dist-key"></div>
+      <div class="key" id="l-dist-key"><span style="--c:var(--ok)">合格になる（2個以下）</span><span style="--c:var(--ng)">不合格になる（3個以上）</span><span style="--c:transparent">平均0.8個</span></div>
     </div>
     <div class="box viz">
       <div class="viz-title"><span>このロットを100回流した場合</span></div>
       <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:center">
-        <div class="waffle" id="l-waffle" aria-hidden="true"></div>
-        <div class="tiles" id="l-tiles" style="flex:1;min-width:200px"></div>
+        <div class="waffle" id="l-waffle" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i></div>
+        <div class="tiles" id="l-tiles" style="flex:1;min-width:200px"><div class="tile" style="--c:var(--ok)"><div class="k">合格するロット</div><div class="v"><span class="num">96.1</span> <small>ロット</small></div></div><div class="tile" style="--c:var(--accent)"><div class="k">不良を1個以上見つける確率</div><div class="v"><span class="num">56.7 %</span></div></div><div class="tile" style="--c:var(--ng)"><div class="k">合格ロットに残る不良（1ロット平均）</div><div class="v"><span class="num">9.3</span> <small>個</small></div></div><div class="tile" style="--c:var(--ng)"><div class="k">100ロットで流出する不良（合計）</div><div class="v"><span class="num">893</span> <small>個</small></div></div></div>
       </div>
       <div class="key"><span style="--c:var(--ok)">合格ロット</span><span style="--c:var(--ng)">不合格ロット</span></div>
     </div>
