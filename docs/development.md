@@ -15,6 +15,7 @@ i18n/explanation.en.html  英語の解説の HTML。tools/build.py が docs/expl
 js/i18n.js            画面の文を <html lang> に合わせて訳す I18N.t()。{0} などに値を差し込む
 js/i18n-en.js         英語の辞書（window.I18N_EN）。tools/make-en.js が作る（手で直さない）
 manifest.webmanifest  アプリとして入れるための設定
+en/manifest.webmanifest 英語版をアプリとして入れるための設定。tools/make-en.js が manifest.webmanifest と i18n/en.json から作る（手で直さない）
 sw.js                 オフライン用のキャッシュ処理（Service Worker）
 icons/                アプリアイコン
 js/app.js             画面処理・グラフ描画
@@ -29,7 +30,7 @@ og.png / og-en.png    SNS 共有用の画像（英語は og-en.png）
 tools/build.py        解説（docs/explanation.md）を index.html に埋め込み、英語の解説（docs/explanation.en.md）を i18n/explanation.en.html にする
 docs/explanation.md   「解説」タブの原稿
 docs/explanation.en.md  英語版の「How it works」タブの原稿
-tools/make-en.js      英語版（en/index.html・js/i18n-en.js）を作る
+tools/make-en.js      英語版（en/index.html・en/manifest.webmanifest・js/i18n-en.js）を作る
 tools/i18n-scan.js    JS の文字列を調べる（訳の漏れ・テンプレート文字列に直接書いた日本語）
 tools/check-en.js     英語版の画面の確認（Playwright）
 ```

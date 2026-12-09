@@ -84,6 +84,7 @@ window.I18N_EN = {
   "ロットの不良率 [%]": "Lot percent nonconforming [%]",
   "ロットの不良率が違ったら": "If the lot percent nonconforming changes",
   "ロットの合格確率、AQL方式、OC曲線、抜取方式の逆設計、不良率の区間推定を計算する": "Computes the probability of lot acceptance, AQL sampling plans (MIL-STD-105E), OC curves, sampling plan design from producer's and consumer's risks, and confidence limits for the fraction nonconforming",
+  "ロットの合格確率、AQL方式（MIL-STD-105E）、OC曲線、抜取方式の逆設計、不良率の区間推定を計算する": "Computes the probability of lot acceptance, AQL sampling plans (MIL-STD-105E), OC curves, sampling plan design, and confidence limits for the fraction nonconforming",
   "ロットの品質 [100単位当たり欠点数]": "Lot quality [nonconformities per 100 items]",
   "ロットサイズN": "Lot size N",
   "ロットサイズN [個]": "Lot size N",
