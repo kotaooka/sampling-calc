@@ -50,6 +50,8 @@ def open_page(browser, path="index.html", **ctx):
     p.goto(URL.replace("index.html", path))
     p.wait_for_load_state("networkidle")
     ok = p.evaluate("""async (s) => { await document.fonts.ready;
+        await document.fonts.load("15px 'BIZ UDPGothic'", s);
+        await document.fonts.load("500 15px 'IBM Plex Mono'", "96.1");
         return [document.fonts.check("15px 'BIZ UDPGothic'", s),
                 document.fonts.check("500 15px 'IBM Plex Mono'", "96.1")]; }""", "Acceptance" if path.startswith("en/") else "合格率")
     assert all(ok), f"フォント未読込: {ok}"
